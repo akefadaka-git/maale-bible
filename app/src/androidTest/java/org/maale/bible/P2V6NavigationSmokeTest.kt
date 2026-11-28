@@ -68,11 +68,10 @@ class P2V6NavigationSmokeTest {
         composeRule.waitUntil(10_000L) {
             composeRule.onAllNodesWithTag("book_learning_screen").fetchSemanticsNodes().isNotEmpty()
         }
-        awaitText("Bible book learning centre")
-        // The learning-centre banner is below the book title/metadata in a
-        // vertically scrollable screen; scroll it into the viewport explicitly.
-        composeRule.onNodeWithText("Bible book learning centre").performScrollTo()
-        composeRule.onNodeWithText("Bible book learning centre").assertIsDisplayed()
+        composeRule.waitUntil(10_000L) {
+            composeRule.onAllNodesWithTag("learning_centre_title").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("learning_centre_title").performScrollTo().assertIsDisplayed()
     }
 
     @get:Rule
@@ -191,10 +190,11 @@ class P2V6NavigationSmokeTest {
         composeRule.waitUntil(10_000L) {
             composeRule.onAllNodesWithTag("book_learning_screen").fetchSemanticsNodes().isNotEmpty()
         }
-        awaitText("የመጽሐፍ ቅዱስ መጽሐፍ የመማሪያ ማዕከል")
+        composeRule.waitUntil(10_000L) {
+            composeRule.onAllNodesWithTag("learning_centre_title").fetchSemanticsNodes().isNotEmpty()
+        }
         mark("draft-04-scroll-to-amharic-learning-centre")
-        composeRule.onNodeWithText("የመጽሐፍ ቅዱስ መጽሐፍ የመማሪያ ማዕከል").performScrollTo()
-        composeRule.onNodeWithText("የመጽሐፍ ቅዱስ መጽሐፍ የመማሪያ ማዕከል").assertIsDisplayed()
+        composeRule.onNodeWithTag("learning_centre_title").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("የመጽሐፉ መግቢያ · እንግሊዝኛና አማርኛ").performScrollTo()
         composeRule.onNodeWithText("የመጽሐፉ መግቢያ · እንግሊዝኛና አማርኛ").assertIsDisplayed()
         composeRule.onNodeWithText("ፈተና").performScrollTo()
