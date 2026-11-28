@@ -60,7 +60,12 @@ fun BookLearningScreen(
             shape = MaterialTheme.shapes.extraLarge
         ) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.learning_centre_title), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                Text(
+                    stringResource(R.string.learning_centre_title),
+                    modifier = Modifier.testTag("learning_centre_title"),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
                 Text(stringResource(R.string.learning_centre_description), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
                 Text(stringResource(R.string.learning_bilingual_status), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
             }
