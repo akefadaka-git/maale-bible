@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
+import android.util.Log
 import android.content.res.Configuration
 import android.os.LocaleList
 import androidx.compose.runtime.CompositionLocalProvider
@@ -57,6 +58,7 @@ fun MaaleBibleApp() {
     ) {
         var destination by remember { mutableStateOf(AppDestination.HOME) }
         var selectedBookId by remember { mutableStateOf<String?>(null) }
+        LaunchedEffect(selectedBookId) { Log.i("MaaleBibleNavigation", "selectedBookId=$selectedBookId") }
         var readingBookId by remember { mutableStateOf<String?>(null) }
         var readingChapter by remember { mutableIntStateOf(1) }
         var readingVerseRef by remember { mutableStateOf<String?>(null) }
@@ -152,7 +154,10 @@ fun MaaleBibleApp() {
                     Modifier.padding(padding)
                 )
                 AppDestination.BOOKS -> BooksScreen(
-                    onSelectBook = { selectedBookId = it },
+                    onSelectBook = { bookId ->
+                        Log.i("MaaleBibleNavigation", "onSelectBook invoked: $bookId")
+                        selectedBookId = bookId
+                    },
                     onOpenAtlas = { destination = AppDestination.ATLAS },
                     modifier = Modifier.padding(padding)
                 )
