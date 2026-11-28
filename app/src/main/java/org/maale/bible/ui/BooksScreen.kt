@@ -183,10 +183,10 @@ private fun CategoryHeading(category: BookCategory, count: Int) {
 @Composable
 private fun BookExplorerCard(book: Book, category: BookCategory, onClick: () -> Unit) {
     Card(
+        onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .testTag("book_card_" + book.usfmId)
-            .clickable(onClick = onClick),
+            .testTag("book_card_" + book.usfmId),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
