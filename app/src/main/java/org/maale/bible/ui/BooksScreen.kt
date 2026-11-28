@@ -183,7 +183,10 @@ private fun CategoryHeading(category: BookCategory, count: Int) {
 @Composable
 private fun BookExplorerCard(book: Book, category: BookCategory, onClick: () -> Unit) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("book_card_" + book.usfmId)
+            .clickable(onClick = onClick),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
@@ -201,10 +204,11 @@ private fun BookExplorerCard(book: Book, category: BookCategory, onClick: () -> 
                 Text(stringResource(R.string.explorer_book_code, book.usfmId, book.order), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(stringResource(R.string.explorer_book_content_pending), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
             }
-            TextButton(
-                onClick = onClick,
-                modifier = Modifier.testTag("book_card_" + book.usfmId)
-            ) { Text(stringResource(R.string.explorer_open_book)) }
+            Text(
+                stringResource(R.string.explorer_open_book),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary
+            )
         }
     }
 }
