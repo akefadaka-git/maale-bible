@@ -1,6 +1,7 @@
 package org.maale.bible.data.content
 
 import android.content.Context
+import org.maale.bible.BuildConfig
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -59,8 +60,16 @@ data class BookLearningContent(
 internal fun isApprovedPublicationState(publicationState: String): Boolean =
     publicationState == "approved_for_release"
 
+/** Draft packages are previewable only in debug builds; release stays fail-closed. */
+internal fun canDisplayBookLearningContent(
+    publicationState: String,
+    allowDraftPreview: Boolean
+): Boolean =
+    isApprovedPublicationState(publicationState) ||
+        (allowDraftPreview && publicationState == "draft_not_for_release")
+
 object BookLearningContentRepository {
-    fun load(context: Context, bookId: String): BookLearningContent? {
+    fun load(context: Context, bookId: String, allowDraftPreview: Boolean = BuildConfig.DEBUG): BookLearningContent? {
         val assetPath = "content/books/$bookId.json"
         val root = try {
             context.assets.open(assetPath).bufferedReader(Charsets.UTF_8).use { JSONObject(it.readText()) }
@@ -68,8 +77,8 @@ object BookLearningContentRepository {
             return null
         }
         val publicationState = root.optString("publication_state", "draft_not_for_release")
-        // Fail closed: unapproved/draft content must never reach the UI or quiz evaluator.
-        if (!isApprovedPublicationState(publicationState)) return null
+        // Release builds remain fail-closed. Explicit draft previews are limited to debug builds.
+        if (!canDisplayBookLearningContent(publicationState, allowDraftPreview)) return null
 
         val locale = if (context.resources.configuration.locales[0].language == "am") "am" else "en"
         val localeContent = root.optJSONObject("locales")?.optJSONObject(locale) ?: return null
