@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.test.espresso.Espresso
 import android.content.Context
 import android.util.Log
 import androidx.test.core.app.ApplicationProvider
@@ -51,7 +52,7 @@ class P2V6NavigationSmokeTest {
         composeRule.onNodeWithTag("books_search").performTextInput("Genesis")
         // Commit the query and dismiss the IME so the LazyColumn regains its
         // viewport before visibility assertions and card navigation.
-        composeRule.onNodeWithTag("books_search").performImeAction()
+        Espresso.pressBack()
         composeRule.waitForIdle()
         mark("genesis-03-await-visible-genesis-card")
         composeRule.waitUntil(10_000L) {
