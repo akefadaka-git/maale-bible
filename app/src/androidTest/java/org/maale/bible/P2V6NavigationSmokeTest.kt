@@ -182,7 +182,7 @@ class P2V6NavigationSmokeTest {
     }
 
     @Test(timeout = 60_000)
-    fun bookLearningCentreKeepsDraftLearningContentUnavailableInBothLocales() {
+    fun bookLearningCentrePreviewsDraftLearningContentOnlyInDebugBuildAcrossLocales() {
         mark("draft-01-select-amharic")
         composeRule.onNodeWithTag("language_selector").performClick()
         composeRule.onNodeWithTag("language_amharic").performClick()
@@ -202,13 +202,11 @@ class P2V6NavigationSmokeTest {
         }
         mark("draft-04-scroll-to-amharic-learning-centre")
         composeRule.onNodeWithTag("learning_centre_title").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("የመጽሐፉ መግቢያ · እንግሊዝኛና አማርኛ").performScrollTo()
-        composeRule.onNodeWithText("የመጽሐፉ መግቢያ · እንግሊዝኛና አማርኛ").assertIsDisplayed()
+        composeRule.onNodeWithText("ዘፍጥረት — መጀመሪያ፣ የሰው ልጅና የእስራኤል ቤተሰብ").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("ፈተና").performScrollTo()
         composeRule.onNodeWithText("ፈተና").performClick()
-        composeRule.onNodeWithText("ፈተናው ገና አልተዘጋጀም").assertIsDisplayed()
-        assertTrue(composeRule.onAllNodesWithText("በዘፍጥረት 1 መሠረት የመጀመሪያው ምዕራፍ እግዚአብሔር ምን እንዳደረገ ያቀርባል?").fetchSemanticsNodes().isEmpty())
-        assertTrue(composeRule.onAllNodesWithText("መልሱን አረጋግጥ").fetchSemanticsNodes().isEmpty())
+        composeRule.onNodeWithText("በዘፍጥረት 1 መሠረት የመጀመሪያው ምዕራፍ እግዚአብሔር ምን እንዳደረገ ያቀርባል?").assertIsDisplayed()
+        composeRule.onNodeWithText("መልሱን አረጋግጥ").assertIsDisplayed()
 
         mark("draft-05-switch-english")
         composeRule.onNodeWithTag("language_selector").performClick()
@@ -217,11 +215,11 @@ class P2V6NavigationSmokeTest {
         awaitText("Bible book learning centre")
         composeRule.onNodeWithText("Bible book learning centre").performScrollTo()
         composeRule.onNodeWithText("Bible book learning centre").assertIsDisplayed()
+        composeRule.onNodeWithText("Genesis — beginnings, humanity and the family of Israel").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Quiz").performScrollTo()
         composeRule.onNodeWithText("Quiz").performClick()
-        composeRule.onNodeWithText("Quiz not yet available").assertIsDisplayed()
-        assertTrue(composeRule.onAllNodesWithText("According to Genesis 1, what does the opening chapter present God doing?").fetchSemanticsNodes().isEmpty())
-        assertTrue(composeRule.onAllNodesWithText("Check answer").fetchSemanticsNodes().isEmpty())
+        composeRule.onNodeWithText("According to Genesis 1, what does the opening chapter present God doing?").assertIsDisplayed()
+        composeRule.onNodeWithText("Check answer").assertIsDisplayed()
     }
 
 
