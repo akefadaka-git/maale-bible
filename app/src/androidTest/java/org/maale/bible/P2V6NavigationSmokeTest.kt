@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.espresso.Espresso
@@ -44,15 +45,11 @@ class P2V6NavigationSmokeTest {
         composeRule.onNodeWithTag("books_category_all").performClick()
         composeRule.waitForIdle()
 
-        // Filter the catalogue to the canonical English book name. This keeps
-        // the target deterministic and avoids Compose scroll-to-node semantics,
-        // which timed out on API 26 and API 30 in the emulator matrix.
-        mark("genesis-02-filter-canonical-book-name")
-        composeRule.onNodeWithTag("books_search").performTextClearance()
-        composeRule.onNodeWithTag("books_search").performTextInput("Genesis")
-        // Commit the query and dismiss the IME so the LazyColumn regains its
-        // viewport before visibility assertions and card navigation.
-        Espresso.pressBack()
+        // Genesis is the first Old Testament book. Scroll the actual catalogue
+        // LazyColumn to its stable item index instead of coupling navigation to
+        // the search field, IME visibility, and filtered-list layout.
+        mark("genesis-02-scroll-catalogue-to-first-book")
+        composeRule.onNodeWithTag("books_list").performScrollToIndex(1)
         composeRule.waitForIdle()
         mark("genesis-03-await-visible-genesis-card")
         composeRule.waitUntil(10_000L) {
@@ -166,6 +163,20 @@ class P2V6NavigationSmokeTest {
         composeRule.onNodeWithText("‹  All books").performClick()
         awaitText("EXPLORE BY CATEGORY")
         composeRule.onNodeWithText("EXPLORE BY CATEGORY").assertIsDisplayed()
+    }
+
+    @Test(timeout = 60_000)
+    fun bookCatalogueSearchFiltersGenesisAndKeepsResultReachable() {
+        selectEnglish()
+        composeRule.onNodeWithText("Explore the Bible").performClick()
+        awaitText("EXPLORE BY CATEGORY")
+        composeRule.onNodeWithTag("books_search").performTextInput("Genesis")
+        awaitText("1 books found")
+        composeRule.onNodeWithText("1 books found").assertIsDisplayed()
+        Espresso.pressBack()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("books_list").performScrollToIndex(1)
+        composeRule.onNodeWithTag("book_card_GEN").assertIsDisplayed()
     }
 
     @Test(timeout = 60_000)
