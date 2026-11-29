@@ -49,6 +49,9 @@ class P2V6NavigationSmokeTest {
         mark("genesis-02-filter-canonical-book-name")
         composeRule.onNodeWithTag("books_search").performTextClearance()
         composeRule.onNodeWithTag("books_search").performTextInput("Genesis")
+        // Commit the query and dismiss the IME so the LazyColumn regains its
+        // viewport before visibility assertions and card navigation.
+        composeRule.onNodeWithTag("books_search").performImeAction()
         composeRule.waitForIdle()
         mark("genesis-03-await-visible-genesis-card")
         composeRule.waitUntil(10_000L) {
