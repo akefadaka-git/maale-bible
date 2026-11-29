@@ -54,8 +54,10 @@ class P2V6NavigationSmokeTest {
             composeRule.onAllNodesWithTag("book_card_GEN").fetchSemanticsNodes().isNotEmpty()
         }
         mark("genesis-04-reveal-genesis-card")
+        // performScrollTo() is invalid here: performScrollToIndex(1) has
+        // already brought Genesis into the LazyColumn viewport. Re-resolving
+        // the visible node avoids a stale semantics-node failure on API 30.
         val genesisCard = composeRule.onNodeWithTag("book_card_GEN")
-            .performScrollTo()
             .assertIsDisplayed()
             .assertHasClickAction()
         mark("genesis-05-click-genesis")
