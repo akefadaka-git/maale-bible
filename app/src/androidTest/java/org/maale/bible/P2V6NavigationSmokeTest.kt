@@ -10,9 +10,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performScrollToIndex
-import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import android.content.Context
@@ -41,20 +38,16 @@ class P2V6NavigationSmokeTest {
     }
 
     private fun revealGenesisCard() {
-        // The Old Testament list is deterministic: item 0 is the Law heading
-        // and item 1 is Genesis. Scroll by index first, then wait for the lazy
-        // item to enter the semantics tree before resolving its click action.
         mark("genesis-01-select-old-testament")
         composeRule.onNodeWithTag("testament_old").performClick()
         composeRule.onNodeWithTag("books_category_all").performClick()
         composeRule.waitForIdle()
 
-        mark("genesis-02-scroll-to-genesis-card-by-semantics")
-        // Resolve and reveal the tagged lazy item through the list's own
-        // scroll semantics. A numeric index is brittle when grouped headings
-        // or additional lazy items are inserted before the book cards.
-        composeRule.onNodeWithTag("books_list")
-            .performScrollToNode(hasTestTag("book_card_GEN"))
+        // Filter the catalogue to the canonical English book name. This keeps
+        // the target deterministic and avoids Compose scroll-to-node semantics,
+        // which timed out on API 26 and API 30 in the emulator matrix.
+        mark("genesis-02-filter-canonical-book-name")
+        composeRule.onNodeWithTag("books_search").performTextInput("Genesis")
         composeRule.waitForIdle()
         mark("genesis-03-await-visible-genesis-card")
         composeRule.waitUntil(10_000L) {
@@ -62,11 +55,10 @@ class P2V6NavigationSmokeTest {
                 composeRule.onNodeWithTag("book_card_GEN").assertIsDisplayed()
             }.isSuccess
         }
-        mark("genesis-04-reveal-genesis-card")
         val genesisCard = composeRule.onNodeWithTag("book_card_GEN")
             .assertIsDisplayed()
             .assertHasClickAction()
-        mark("genesis-05-click-genesis")
+        mark("genesis-04-click-genesis")
         genesisCard.performClick()
     }
 
