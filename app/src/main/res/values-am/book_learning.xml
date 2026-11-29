@@ -46,4 +46,9 @@
     <string name="learning_answer_correct">ትክክል</string>
     <string name="learning_answer_incorrect">ትክክል አይደለም — ማብራሪያውን ይመልከቱ</string>
     <string name="learning_answer_references">ማጣቀሻዎች፦ %1$s</string>
+    <string name="learning_quiz_progress">ጥያቄ %1$d ከ %2$d</string>
+    <string name="learning_quiz_next">ቀጣይ ጥያቄ</string>
+    <string name="learning_quiz_results">የፈተና ውጤት</string>
+    <string name="learning_quiz_restart">እንደገና ሞክር</string>
+    <string name="learning_quiz_complete">ከ %2$d ጥያቄዎች %1$d ትክክል መልሰዋል።</string>
 </resources>
