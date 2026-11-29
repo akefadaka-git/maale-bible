@@ -13,4 +13,12 @@ class BookLearningPublicationGateTest {
         assertFalse(isApprovedPublicationState(""))
         assertFalse(isApprovedPublicationState("approved"))
     }
+
+    @Test
+    fun draftPreviewIsDebugOnlyAndReleaseRemainsFailClosed() {
+        assertTrue(canDisplayBookLearningContent("approved_for_release", allowDraftPreview = false))
+        assertTrue(canDisplayBookLearningContent("draft_not_for_release", allowDraftPreview = true))
+        assertFalse(canDisplayBookLearningContent("draft_not_for_release", allowDraftPreview = false))
+        assertFalse(canDisplayBookLearningContent("pending_review", allowDraftPreview = true))
+    }
 }
