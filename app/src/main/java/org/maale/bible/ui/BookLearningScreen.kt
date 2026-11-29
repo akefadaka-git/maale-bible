@@ -19,6 +19,8 @@ import org.maale.bible.data.content.BookInductiveStudy
 import org.maale.bible.data.content.BookLearningContent
 import org.maale.bible.data.content.BookLearningContentRepository
 import org.maale.bible.data.content.BookQuizQuestion
+import org.maale.bible.data.content.BookQuizSessionState
+import org.maale.bible.data.content.isCorrect
 
 private enum class BookLearningTab(val label: Int) {
     OVERVIEW(R.string.learning_tab_overview),
@@ -163,24 +165,41 @@ private fun QuizContent(content: BookLearningContent?) {
         Text(stringResource(R.string.learning_quiz_unavailable), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
     } else {
         DraftWarning(content)
-        var answers by remember(content.bookId, content.locale) { mutableStateOf<Map<String, String>>(emptyMap()) }
-        var submitted by remember(content.bookId, content.locale) { mutableStateOf<Set<String>>(emptySet()) }
-        val correctCount = questions.count { question ->
-            val answer = answers[question.id]
-            question.id in submitted && quizAnswerIsCorrect(question, answer)
-        }
-        Text(stringResource(R.string.learning_quiz_score, submitted.size, correctCount), style = MaterialTheme.typography.titleSmall)
-        questions.forEach { question ->
+        var session by remember(content.bookId, content.locale) { mutableStateOf(BookQuizSessionState()) }
+        Text(
+            stringResource(R.string.learning_quiz_score, session.answeredCount(), session.correctCount(questions)),
+            style = MaterialTheme.typography.titleSmall
+        )
+        val question = questions.getOrNull(session.currentIndex)
+        if (question == null) {
+            Text(stringResource(R.string.learning_quiz_results), style = MaterialTheme.typography.titleLarge)
+            Text(
+                stringResource(R.string.learning_quiz_complete, session.correctCount(questions), questions.size),
+                style = MaterialTheme.typography.bodyLarge
+            )
+            Button(onClick = { session = session.restart() }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.learning_quiz_restart))
+            }
+        } else {
+            Text(
+                stringResource(R.string.learning_quiz_progress, session.currentIndex + 1, questions.size),
+                style = MaterialTheme.typography.labelLarge
+            )
             QuizQuestionCard(
                 question = question,
-                selectedAnswer = answers[question.id],
-                submitted = question.id in submitted,
-                onSelect = { value ->
-                    answers = answers + (question.id to value)
-                    submitted = submitted - question.id
-                },
-                onSubmit = { submitted = submitted + question.id }
+                selectedAnswer = session.selectedAnswers[question.id],
+                submitted = session.isSubmitted(question.id),
+                onSelect = { value -> session = session.select(question.id, value) },
+                onSubmit = { session = session.submit(question.id) }
             )
+            if (session.isSubmitted(question.id)) {
+                Button(
+                    onClick = { session = session.advance(question.id, questions.size) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(stringResource(R.string.learning_quiz_next))
+                }
+            }
         }
     }
 }
@@ -193,7 +212,7 @@ private fun QuizQuestionCard(
     onSelect: (String) -> Unit,
     onSubmit: () -> Unit
 ) {
-    val correct = quizAnswerIsCorrect(question, selectedAnswer)
+    val correct = question.isCorrect(selectedAnswer)
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
@@ -222,7 +241,7 @@ private fun QuizQuestionCard(
                 question.options.forEachIndexed { index, option ->
                     val optionId = ('A'.code + index).toChar().toString()
                     Row(
-                        Modifier.fillMaxWidth().clickable { onSelect(optionId) }.padding(vertical = 2.dp),
+                        Modifier.fillMaxWidth().clickable { onSelect(optionId) }.testTag("quiz_option_$optionId").padding(vertical = 2.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         RadioButton(selected = selectedAnswer == optionId, onClick = { onSelect(optionId) })
@@ -249,15 +268,6 @@ private fun QuizQuestionCard(
                 }
             }
         }
-    }
-}
-
-private fun quizAnswerIsCorrect(question: BookQuizQuestion, answer: String?): Boolean {
-    if (answer == null) return false
-    return if (question.type == "true_false") {
-        question.correctAnswer?.toString() == answer
-    } else {
-        question.correctOptionId == answer
     }
 }
 
