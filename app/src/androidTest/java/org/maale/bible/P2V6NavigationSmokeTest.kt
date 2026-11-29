@@ -11,6 +11,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import android.content.Context
@@ -47,16 +49,20 @@ class P2V6NavigationSmokeTest {
         composeRule.onNodeWithTag("books_category_all").performClick()
         composeRule.waitForIdle()
 
-        mark("genesis-02-scroll-to-genesis-index-1")
-        composeRule.onNodeWithTag("books_list").performScrollToIndex(1)
-        mark("genesis-03-await-genesis-semantics")
+        mark("genesis-02-scroll-to-genesis-card-by-semantics")
+        // Resolve and reveal the tagged lazy item through the list's own
+        // scroll semantics. A numeric index is brittle when grouped headings
+        // or additional lazy items are inserted before the book cards.
+        composeRule.onNodeWithTag("books_list")
+            .performScrollToNode(hasTestTag("book_card_GEN"))
+        composeRule.waitForIdle()
+        mark("genesis-03-await-visible-genesis-card")
         composeRule.waitUntil(10_000L) {
-            composeRule.onAllNodesWithTag("book_card_GEN").fetchSemanticsNodes().isNotEmpty()
+            runCatching {
+                composeRule.onNodeWithTag("book_card_GEN").assertIsDisplayed()
+            }.isSuccess
         }
         mark("genesis-04-reveal-genesis-card")
-        // performScrollTo() is invalid here: performScrollToIndex(1) has
-        // already brought Genesis into the LazyColumn viewport. Re-resolving
-        // the visible node avoids a stale semantics-node failure on API 30.
         val genesisCard = composeRule.onNodeWithTag("book_card_GEN")
             .assertIsDisplayed()
             .assertHasClickAction()
