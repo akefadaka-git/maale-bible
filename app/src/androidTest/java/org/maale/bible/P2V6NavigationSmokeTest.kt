@@ -53,10 +53,13 @@ class P2V6NavigationSmokeTest {
         composeRule.waitUntil(10_000L) {
             composeRule.onAllNodesWithTag("book_card_GEN").fetchSemanticsNodes().isNotEmpty()
         }
-        mark("genesis-04-click-genesis")
-        composeRule.onNodeWithTag("book_card_GEN")
+        mark("genesis-04-reveal-genesis-card")
+        val genesisCard = composeRule.onNodeWithTag("book_card_GEN")
+            .performScrollTo()
+            .assertIsDisplayed()
             .assertHasClickAction()
-            .performClick()
+        mark("genesis-05-click-genesis")
+        genesisCard.performClick()
     }
 
     private fun openGenesisLearningCentre() {
