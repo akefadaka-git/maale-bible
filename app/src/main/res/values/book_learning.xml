@@ -46,4 +46,9 @@
     <string name="learning_answer_correct">Correct</string>
     <string name="learning_answer_incorrect">Not quite — review the explanation</string>
     <string name="learning_answer_references">References: %1$s</string>
+    <string name="learning_quiz_progress">Question %1$d of %2$d</string>
+    <string name="learning_quiz_next">Next question</string>
+    <string name="learning_quiz_results">Quiz results</string>
+    <string name="learning_quiz_restart">Try again</string>
+    <string name="learning_quiz_complete">You answered %1$d of %2$d correctly.</string>
 </resources>
