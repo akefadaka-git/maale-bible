@@ -2,6 +2,8 @@ package org.maale.bible.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -18,8 +20,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import org.maale.bible.R
 import org.maale.bible.data.catalog.CanonicalBookCatalog
@@ -60,6 +64,7 @@ fun BooksScreen(onSelectBook: (String) -> Unit, onOpenAtlas: () -> Unit = {}, mo
     val groupedBooks = matchingBooks.groupBy { book -> bookCategories.first { book.order in it.range } }
     val testamentCount = if (selectedTestament == "ot") 39 else 27
     val booksListState = rememberLazyListState()
+    val keyboardController = LocalSoftwareKeyboardController.current
 
     // Keep filtered results discoverable when query/testament/category state changes.
     LaunchedEffect(query, selectedTestament, selectedCategory) {
@@ -112,11 +117,26 @@ fun BooksScreen(onSelectBook: (String) -> Unit, onOpenAtlas: () -> Unit = {}, mo
             Text("🗺️  " + stringResource(R.string.explorer_open_atlas))
         }
         OutlinedTextField(
-            value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth().testTag("books_search").semantics { contentDescription = "Search Bible books by name or canonical code" },
-            singleLine = true, label = { Text(stringResource(R.string.explorer_search_label)) },
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth().testTag("books_search")
+                .semantics { contentDescription = "Search Bible books by name or canonical code" },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { keyboardController?.hide() }),
+            label = { Text(stringResource(R.string.explorer_search_label)) },
             placeholder = { Text(stringResource(R.string.explorer_search_hint)) },
             leadingIcon = { Text("⌕", style = MaterialTheme.typography.headlineSmall) },
-            trailingIcon = { if (query.isNotEmpty()) Text("×", Modifier.clickable { query = "" }.padding(horizontal = 14.dp), style = MaterialTheme.typography.titleLarge) }
+            trailingIcon = {
+                if (query.isNotEmpty()) Text(
+                    "×",
+                    Modifier.clickable {
+                        query = ""
+                        keyboardController?.hide()
+                    }.padding(horizontal = 14.dp),
+                    style = MaterialTheme.typography.titleLarge
+                )
+            }
         )
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(selected = selectedCategory == "all", onClick = { selectedCategory = "all" }, label = { Text(stringResource(R.string.explorer_all_categories)) }, modifier = Modifier.testTag("books_category_all"))
