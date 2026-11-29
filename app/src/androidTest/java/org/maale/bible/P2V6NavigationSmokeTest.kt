@@ -47,6 +47,7 @@ class P2V6NavigationSmokeTest {
         // the target deterministic and avoids Compose scroll-to-node semantics,
         // which timed out on API 26 and API 30 in the emulator matrix.
         mark("genesis-02-filter-canonical-book-name")
+        composeRule.onNodeWithTag("books_search").performTextClearance()
         composeRule.onNodeWithTag("books_search").performTextInput("Genesis")
         composeRule.waitForIdle()
         mark("genesis-03-await-visible-genesis-card")
