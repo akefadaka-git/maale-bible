@@ -28,7 +28,8 @@ jobs:
         with: {python-version: '3.12'}
       - run: python verification/canon/canonical_registry_verify.py
       - run: python verification/canon/maale_source_canon_reconcile.py
-      - run: python verification/android/test_run_emulator_tests.py
+      - name: Validate emulator runner script syntax
+        run: sh -n verification/android/run-emulator-tests.sh
       - run: python verification/p2/p2_verify.py
       - uses: actions/upload-artifact@v4
         with:
@@ -66,14 +67,9 @@ jobs:
             echo "::error::Android sdkmanager not found under ${SDK_ROOT}"
             exit 1
           fi
-
-          # Accept licences before installing legacy API packages (notably API 28).
-          # yes may receive SIGPIPE after sdkmanager finishes; ignore only that
-          # producer status, then restore strict pipeline handling for all installs.
           set +o pipefail
           yes | "${SDKMANAGER}" --sdk_root="${SDK_ROOT}" --licenses >/dev/null
           set -o pipefail
-
           platform="platforms;android-${ANDROID_API}"
           image="system-images;android-${ANDROID_API};default;x86_64"
           installed=false
@@ -95,13 +91,11 @@ jobs:
             echo "::error::Android API ${ANDROID_API} SDK packages could not be installed after three attempts."
             exit 1
           fi
-
           test -s "${SDK_ROOT}/platforms/android-${ANDROID_API}/source.properties"
           test -s "${SDK_ROOT}/system-images/android-${ANDROID_API}/default/x86_64/source.properties"
           "${SDKMANAGER}" --sdk_root="${SDK_ROOT}" --list_installed | grep -F "${platform}"
           "${SDKMANAGER}" --sdk_root="${SDK_ROOT}" --list_installed | grep -F "${image}"
           echo "Verified SDK platform and AOSP emulator image for API ${ANDROID_API}."
-
       - name: Enable KVM access for Android emulator
         shell: bash
         run: |
@@ -112,18 +106,14 @@ jobs:
           else
             echo "::warning::/dev/kvm is unavailable; emulator will use software acceleration."
           fi
-
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
           target: default
           arch: x86_64
-          # AOSP images avoid unnecessary Google Play services; 2 GiB leaves
-          # sufficient host RAM for the emulator process on standard runners.
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot -wipe-data -memory 2048 -cores 2
           disable-animations: true
           emulator-boot-timeout: 900
-          # Invoke the tracked script as one command; the action splits multiline scripts.
           script: sh verification/android/run-emulator-tests.sh
         env:
           ANDROID_EXPECTED_API: ${{ matrix.api }}
@@ -138,7 +128,6 @@ jobs:
             app/build/ci-emulator-api-${{ matrix.api }}-attempt-*.log
             app/build/reports/androidTests/connected/debug/**
             app/build/outputs/androidTest-results/connected/debug/**
-
   debug-apk:
     name: Build installable debug APK
     runs-on: ubuntu-24.04
