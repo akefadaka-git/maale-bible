@@ -29,7 +29,7 @@ concurrency:
 
 jobs:
   android-build-and-unit-tests:
-    name: Android build, host tests, and instrumentation compilation
+    name: Android lint, build, host tests, and instrumentation compilation
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
@@ -65,13 +65,14 @@ jobs:
       - name: Verify Gradle wrapper
         run: ./gradlew --version
 
-      - name: Run host unit tests, compile instrumentation tests, and assemble debug APK
+      - name: Run Android lint, host unit tests, compile instrumentation tests, and assemble debug APK
         run: >-
           ./gradlew
           --no-daemon
           --stacktrace
           --max-workers=2
           --console=plain
+          :app:lintDebug
           :app:testDebugUnitTest
           :app:compileDebugAndroidTestKotlin
           :app:assembleDebug
