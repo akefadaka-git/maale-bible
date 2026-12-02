@@ -2,9 +2,6 @@ package org.maale.bible.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -13,15 +10,17 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -29,7 +28,13 @@ import org.maale.bible.R
 import org.maale.bible.data.catalog.CanonicalBookCatalog
 import org.maale.bible.domain.model.Book
 
-private data class BookCategory(val id: String, val titleRes: Int, val subtitleRes: Int, val symbol: String, val range: IntRange)
+private data class BookCategory(
+    val id: String,
+    val titleRes: Int,
+    val subtitleRes: Int,
+    val symbol: String,
+    val range: IntRange
+)
 
 private val bookCategories = listOf(
     BookCategory("law", R.string.explorer_category_law, R.string.explorer_category_law_desc, "📜", 1..5),
@@ -45,10 +50,17 @@ private val bookCategories = listOf(
 )
 
 @Composable
-fun BooksScreen(onSelectBook: (String) -> Unit, onOpenAtlas: () -> Unit = {}, modifier: Modifier = Modifier) {
+fun BooksScreen(
+    onSelectBook: (String) -> Unit,
+    onOpenAtlas: () -> Unit = {},
+    modifier: Modifier = Modifier
+) {
     var query by rememberSaveable { mutableStateOf("") }
     var selectedTestament by rememberSaveable { mutableStateOf("ot") }
     var selectedCategory by rememberSaveable { mutableStateOf("all") }
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val booksListState = rememberLazyListState()
+
     val testamentBooks = CanonicalBookCatalog.books.filter { book ->
         if (selectedTestament == "ot") book.order in 1..39 else book.order in 40..66
     }
@@ -57,144 +69,258 @@ fun BooksScreen(onSelectBook: (String) -> Unit, onOpenAtlas: () -> Unit = {}, mo
     }
     val matchingBooks = testamentBooks.filter { book ->
         val term = query.trim()
-        val matchesQuery = term.isBlank() || book.englishName.contains(term, true) || book.usfmId.contains(term, true)
-        val matchesCategory = selectedCategory == "all" || visibleCategories.firstOrNull { it.id == selectedCategory }?.range?.contains(book.order) == true
+        val matchesQuery = term.isBlank() ||
+            book.englishName.contains(term, true) ||
+            book.usfmId.contains(term, true)
+        val matchesCategory = selectedCategory == "all" ||
+            visibleCategories.firstOrNull { it.id == selectedCategory }?.range?.contains(book.order) == true
         matchesQuery && matchesCategory
     }
-    val groupedBooks = matchingBooks.groupBy { book -> bookCategories.first { book.order in it.range } }
-    val testamentCount = if (selectedTestament == "ot") 39 else 27
-    val booksListState = rememberLazyListState()
-    val keyboardController = LocalSoftwareKeyboardController.current
-
-    // Keep filtered results discoverable when query/testament/category state changes.
-    LaunchedEffect(query, selectedTestament, selectedCategory) {
-        booksListState.scrollToItem(0)
+    val groupedBooks = matchingBooks.groupBy { book ->
+        bookCategories.first { book.order in it.range }
     }
+    val testamentCount = if (selectedTestament == "ot") 39 else 27
 
-    Column(
-        modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal = 16.dp, vertical = 12.dp),
+    // One LazyColumn owns the whole screen. This keeps the book cards reachable
+    // on compact devices instead of squeezing a nested list beneath fixed controls.
+    LazyColumn(
+        state = booksListState,
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .testTag("books_list"),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(54.dp).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) {
-                Text("📖", style = MaterialTheme.typography.headlineMedium)
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(stringResource(R.string.books_title), style = MaterialTheme.typography.headlineSmall)
-                Text(stringResource(R.string.explorer_eyebrow), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
-            }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            TestamentCard(
-                title = stringResource(R.string.explorer_old_testament),
-                count = "39",
-                selected = selectedTestament == "ot",
-                modifier = Modifier.weight(1f).testTag("testament_old"),
-                onClick = { selectedTestament = "ot"; selectedCategory = "all" }
-            )
-            TestamentCard(
-                title = stringResource(R.string.explorer_new_testament),
-                count = "27",
-                selected = selectedTestament == "nt",
-                modifier = Modifier.weight(1f).testTag("testament_new"),
-                onClick = { selectedTestament = "nt"; selectedCategory = "all" }
-            )
-        }
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-        ) {
-            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(testamentCount.toString(), style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(if (selectedTestament == "ot") stringResource(R.string.explorer_old_testament_desc) else stringResource(R.string.explorer_new_testament_desc), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                    Text(stringResource(R.string.explorer_catalogue_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+        item(key = "books-header") {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(
+                    Modifier.size(54.dp).background(
+                        MaterialTheme.colorScheme.primaryContainer,
+                        RoundedCornerShape(18.dp)
+                    ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("📖", style = MaterialTheme.typography.headlineMedium)
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(stringResource(R.string.books_title), style = MaterialTheme.typography.headlineSmall)
+                    Text(
+                        stringResource(R.string.explorer_eyebrow),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
                 }
             }
         }
-        TextButton(onClick = onOpenAtlas, modifier = Modifier.fillMaxWidth()) {
-            Text("🗺️  " + stringResource(R.string.explorer_open_atlas))
-        }
-        OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
-            modifier = Modifier.fillMaxWidth().testTag("books_search")
-                .semantics { contentDescription = "Search Bible books by name or canonical code" },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { keyboardController?.hide() }),
-            label = { Text(stringResource(R.string.explorer_search_label)) },
-            placeholder = { Text(stringResource(R.string.explorer_search_hint)) },
-            leadingIcon = { Text("⌕", style = MaterialTheme.typography.headlineSmall) },
-            trailingIcon = {
-                if (query.isNotEmpty()) Text(
-                    "×",
-                    Modifier.clickable {
-                        query = ""
-                        keyboardController?.hide()
-                    }.padding(horizontal = 14.dp),
-                    style = MaterialTheme.typography.titleLarge
+
+        item(key = "testament-selector") {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                TestamentCard(
+                    title = stringResource(R.string.explorer_old_testament),
+                    count = "39",
+                    selected = selectedTestament == "ot",
+                    modifier = Modifier.weight(1f).testTag("testament_old"),
+                    onClick = { selectedTestament = "ot"; selectedCategory = "all" }
+                )
+                TestamentCard(
+                    title = stringResource(R.string.explorer_new_testament),
+                    count = "27",
+                    selected = selectedTestament == "nt",
+                    modifier = Modifier.weight(1f).testTag("testament_new"),
+                    onClick = { selectedTestament = "nt"; selectedCategory = "all" }
                 )
             }
-        )
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = selectedCategory == "all", onClick = { selectedCategory = "all" }, label = { Text(stringResource(R.string.explorer_all_categories)) }, modifier = Modifier.testTag("books_category_all"))
-            visibleCategories.forEach { category ->
+        }
+
+        item(key = "testament-summary") {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        testamentCount.toString(),
+                        style = MaterialTheme.typography.displaySmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            if (selectedTestament == "ot") stringResource(R.string.explorer_old_testament_desc)
+                            else stringResource(R.string.explorer_new_testament_desc),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                        Text(
+                            stringResource(R.string.explorer_catalogue_note),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                }
+            }
+        }
+
+        item(key = "atlas-entry") {
+            TextButton(onClick = onOpenAtlas, modifier = Modifier.fillMaxWidth()) {
+                Text("🗺️  " + stringResource(R.string.explorer_open_atlas))
+            }
+        }
+
+        item(key = "book-search") {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                modifier = Modifier.fillMaxWidth()
+                    .testTag("books_search")
+                    .semantics { contentDescription = "Search Bible books by name or canonical code" },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { keyboardController?.hide() }),
+                label = { Text(stringResource(R.string.explorer_search_label)) },
+                placeholder = { Text(stringResource(R.string.explorer_search_hint)) },
+                leadingIcon = { Text("⌕", style = MaterialTheme.typography.headlineSmall) },
+                trailingIcon = {
+                    if (query.isNotEmpty()) {
+                        Text(
+                            "×",
+                            Modifier.clickable {
+                                query = ""
+                                keyboardController?.hide()
+                            }.padding(horizontal = 14.dp),
+                            style = MaterialTheme.typography.titleLarge
+                        )
+                    }
+                }
+            )
+        }
+
+        item(key = "book-categories") {
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 FilterChip(
-                    selected = selectedCategory == category.id,
-                    onClick = { selectedCategory = if (selectedCategory == category.id) "all" else category.id },
-                    label = { Text(stringResource(category.titleRes)) },
-                    leadingIcon = { Text(category.symbol) }
+                    selected = selectedCategory == "all",
+                    onClick = { selectedCategory = "all" },
+                    label = { Text(stringResource(R.string.explorer_all_categories)) },
+                    modifier = Modifier.testTag("books_category_all")
+                )
+                visibleCategories.forEach { category ->
+                    FilterChip(
+                        selected = selectedCategory == category.id,
+                        onClick = {
+                            selectedCategory = if (selectedCategory == category.id) "all" else category.id
+                        },
+                        label = { Text(stringResource(category.titleRes)) },
+                        leadingIcon = { Text(category.symbol) }
+                    )
+                }
+            }
+        }
+
+        item(key = "book-results-count") {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    stringResource(R.string.explorer_results_count, matchingBooks.size),
+                    modifier = Modifier.testTag("books_results_count"),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.secondary
+                )
+                Text(
+                    stringResource(R.string.explorer_content_status),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.explorer_results_count, matchingBooks.size), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
-            Text(stringResource(R.string.explorer_content_status), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        LazyColumn(state = booksListState, modifier = Modifier.fillMaxWidth().weight(1f).testTag("books_list"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (matchingBooks.isEmpty()) item {
-                Text(stringResource(R.string.explorer_no_results), Modifier.fillMaxWidth().padding(24.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+        if (matchingBooks.isEmpty()) {
+            item(key = "no-book-results") {
+                Text(
+                    stringResource(R.string.explorer_no_results),
+                    Modifier.fillMaxWidth().padding(24.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
+        } else {
             visibleCategories.filter { groupedBooks.containsKey(it) }.forEach { category ->
-                item(key = "category-" + category.id) { CategoryHeading(category, groupedBooks[category].orEmpty().size) }
+                item(key = "category-" + category.id) {
+                    CategoryHeading(category, groupedBooks[category].orEmpty().size)
+                }
                 items(groupedBooks[category].orEmpty(), key = { it.usfmId }) { book ->
                     BookExplorerCard(book, category) { onSelectBook(book.usfmId) }
                 }
             }
-            item {
-                Text(stringResource(R.string.explorer_footer_notice), Modifier.fillMaxWidth().padding(vertical = 12.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+        }
+
+        item(key = "book-catalogue-footer") {
+            Text(
+                stringResource(R.string.explorer_footer_notice),
+                Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
 
 @Composable
-private fun TestamentCard(title: String, count: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun TestamentCard(
+    title: String,
+    count: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
     Card(
         modifier = modifier.clickable(onClick = onClick),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant
+            containerColor = if (selected) MaterialTheme.colorScheme.secondaryContainer
+            else MaterialTheme.colorScheme.surfaceVariant
         )
     ) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(count, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
             Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(count, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
         }
     }
 }
 
 @Composable
 private fun CategoryHeading(category: BookCategory, count: Int) {
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
         Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
-            Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) { Text(category.symbol, style = MaterialTheme.typography.titleLarge) }
+            Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                Text(category.symbol, style = MaterialTheme.typography.titleLarge)
+            }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(stringResource(category.titleRes), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(category.subtitleRes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                stringResource(category.subtitleRes),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
         Text(count.toString(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
     }
@@ -204,9 +330,7 @@ private fun CategoryHeading(category: BookCategory, count: Int) {
 private fun BookExplorerCard(book: Book, category: BookCategory, onClick: () -> Unit) {
     Card(
         onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("book_card_" + book.usfmId),
+        modifier = Modifier.fillMaxWidth().testTag("book_card_" + book.usfmId),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
@@ -217,12 +341,22 @@ private fun BookExplorerCard(book: Book, category: BookCategory, onClick: () -> 
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Surface(shape = CircleShape, color = MaterialTheme.colorScheme.tertiaryContainer) {
-                Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) { Text(category.symbol, style = MaterialTheme.typography.titleMedium) }
+                Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
+                    Text(category.symbol, style = MaterialTheme.typography.titleMedium)
+                }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(book.englishName, style = MaterialTheme.typography.titleSmall)
-                Text(stringResource(R.string.explorer_book_code, book.usfmId, book.order), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(stringResource(R.string.explorer_book_content_pending), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+                Text(
+                    stringResource(R.string.explorer_book_code, book.usfmId, book.order),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    stringResource(R.string.explorer_book_content_pending),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.secondary
+                )
             }
             Text(
                 stringResource(R.string.explorer_open_book),

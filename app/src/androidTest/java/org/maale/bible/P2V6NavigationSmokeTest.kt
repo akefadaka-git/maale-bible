@@ -8,9 +8,10 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.espresso.Espresso
@@ -40,27 +41,22 @@ class P2V6NavigationSmokeTest {
     }
 
     private fun revealGenesisCard() {
-        mark("genesis-01-select-old-testament")
-        composeRule.onNodeWithTag("testament_old").performClick()
-        composeRule.onNodeWithTag("books_category_all").performClick()
+        mark("genesis-01-filter-catalogue-to-genesis")
+        composeRule.onNodeWithTag("books_search").performScrollTo()
+            .performTextClearance()
+            .performTextInput("Genesis")
+        Espresso.pressBack()
         composeRule.waitForIdle()
+        awaitText("1 books found")
+        composeRule.onNodeWithTag("books_results_count").performScrollTo().assertIsDisplayed()
 
-        // Genesis is the first Old Testament book. Scroll the actual catalogue
-        // LazyColumn to its stable item index instead of coupling navigation to
-        // the search field, IME visibility, and filtered-list layout.
-        mark("genesis-02-scroll-catalogue-to-first-book")
-        composeRule.onNodeWithTag("books_list").performScrollToIndex(1)
-        composeRule.waitForIdle()
-        mark("genesis-03-await-visible-genesis-card")
-        composeRule.waitUntil(10_000L) {
-            runCatching {
-                composeRule.onNodeWithTag("book_card_GEN").assertIsDisplayed()
-            }.isSuccess
-        }
+        mark("genesis-02-scroll-single-lazy-list-to-genesis")
+        composeRule.onNodeWithTag("books_list")
+            .performScrollToNode(hasTestTag("book_card_GEN"))
         val genesisCard = composeRule.onNodeWithTag("book_card_GEN")
             .assertIsDisplayed()
             .assertHasClickAction()
-        mark("genesis-04-click-genesis")
+        mark("genesis-03-click-genesis")
         genesisCard.performClick()
     }
 
@@ -170,12 +166,15 @@ class P2V6NavigationSmokeTest {
         selectEnglish()
         composeRule.onNodeWithText("Explore the Bible").performClick()
         awaitText("EXPLORE BY CATEGORY")
-        composeRule.onNodeWithTag("books_search").performTextInput("Genesis")
-        awaitText("1 books found")
-        composeRule.onNodeWithText("1 books found").assertIsDisplayed()
+        composeRule.onNodeWithTag("books_search").performScrollTo()
+            .performTextClearance()
+            .performTextInput("Genesis")
         Espresso.pressBack()
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("books_list").performScrollToIndex(1)
+        awaitText("1 books found")
+        composeRule.onNodeWithTag("books_results_count").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("books_list")
+            .performScrollToNode(hasTestTag("book_card_GEN"))
         composeRule.onNodeWithTag("book_card_GEN").assertIsDisplayed()
     }
 

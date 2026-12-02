@@ -172,3 +172,17 @@ Run `44996471891` is the push-triggered matrix for code commit `255a83d0b2fbd7cf
 API 26 and API 28 logs both identify `ComposeTimeoutException` in `P2V6NavigationSmokeTest.revealGenesisCard()`. The same three navigation tests fail. Emulator QEMU warnings are present, but the test assertions themselves fail to locate the Genesis card; therefore these are application/UI-test failures, not infrastructure-only failures.
 
 The newer current-head push run `44997070823` for commit `6b9f890a1cb1618827f5fbc6057c0d543dd9a97e` was pending and had not started jobs at last inspection. It is the run that must validate the updated semantics modifier order. Earlier PR/push runs for the intermediate commits were cancelled by GitHub workflow concurrency after subsequent commits; no manual cancellation or rerun was issued.
+
+
+## 2026-12-02 owner-authorized integration update
+
+**A2 status remains PARTIAL / OPEN.** This implementation record is not an A2 closure record.
+
+- The current canonical baseline before this integration was `main` `56f198b7840b39c4adae9ce3768ca7febc6e020f`.
+- Maale remains the first-launch UI language; Amharic and English remain selectable. Locale and fallback coverage is subject to exact-head CI.
+- Guest reading remains available. The account screen is present but login/registration remain disabled because no approved live API base URL is configured. The backend authentication service is deliberately deferred until its inherited backend foundation stack is reconciled and tested.
+- The 2008 Maale source package is downloaded and verified only inside the API 30 emulator job's temporary workspace. The generated SQLite asset is removed after instrumentation. No source archive, generated database, or APK containing that database is uploaded.
+- Public debug APK artifacts are built with draft learning assets and private scripture package assets excluded; the workflow inspects the APK archive and fails if either asset path is present.
+- Draft learning packages remain explicitly `draft_not_for_release`; release builds fail closed until package-specific approval.
+- The full six-API emulator matrix, trusted signer chain, specialist Maale-language review, user-facing source installation flow, and backup/restore corruption/rollback evidence remain open.
+- No signing, release, publication, deployment, or production content ingestion is authorized by this integration.

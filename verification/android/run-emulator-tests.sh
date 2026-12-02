@@ -1,19 +1,24 @@
 #!/bin/sh
-# Invoked as one command by reactivecircus/android-emulator-runner.
-# Keep this logic in a file: the action splits its script input by newline.
+# Run Android instrumentation with a private, verified Maale package generated
+# in this job's workspace. Never upload the source archive, SQLite database,
+# generated asset directory, or an APK containing the scripture package.
 set -eu
-script_dir="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 
 expected_api="${ANDROID_EXPECTED_API:?ANDROID_EXPECTED_API must be set}"
-log_prefix="app/build/ci-emulator-api-${expected_api}"
-attempt=1
-log_file="${log_prefix}-attempt-${attempt}.log"
-mkdir -p "$(dirname "${log_file}")"
+script_dir="verification/android"
+log_file="app/build/ci-emulator-api-${expected_api}.log"
+tmp_dir="$(mktemp -d "${RUNNER_TEMP:-/tmp}/maale-content.XXXXXX")"
+asset_dir="app/src/main/assets/content/packages/mdyeth"
+
+cleanup() {
+  rm -rf "$tmp_dir" "$asset_dir"
+}
+trap cleanup EXIT HUP INT TERM
 
 diagnostics() {
   echo "::group::Android emulator diagnostics (API ${expected_api})"
   adb devices -l 2>&1 || true
-  for prop in sys.boot_completed init.svc.bootanim ro.build.version.sdk; do
+  for prop in sys.boot_completed init.svc.bootanim ro.build.version.sdk ro.build.version.release; do
     echo "--- ${prop} ---"
     timeout 10s adb shell getprop "${prop}" 2>&1 || true
   done
@@ -24,98 +29,89 @@ diagnostics() {
   echo "::endgroup::"
 }
 
-wait_for_ready() {
-  deadline=$(( $(date +%s) + 360 ))
-  while [ "$(date +%s)" -lt "${deadline}" ]; do
-    state="$(timeout 8s adb get-state 2>/dev/null || true)"
-    if [ "${state}" = "device" ]; then
+ready=0
+attempt=1
+while [ "$attempt" -le 3 ]; do
+  echo "Emulator readiness attempt ${attempt}/3 (API ${expected_api})"
+  timeout 30s adb wait-for-device || true
+  deadline=$(( $(date +%s) + 180 ))
+  while [ "$(date +%s)" -lt "$deadline" ]; do
+    state="$(timeout 5s adb get-state 2>/dev/null || true)"
+    if [ "$state" = "device" ]; then
       boot_completed="$(timeout 8s adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
       boot_animation="$(timeout 8s adb shell getprop init.svc.bootanim 2>/dev/null | tr -d '\r' || true)"
       actual_api="$(timeout 8s adb shell getprop ro.build.version.sdk 2>/dev/null | tr -d '\r' || true)"
-      if [ "${boot_completed}" = "1" ] && [ "${actual_api}" = "${expected_api}" ]; then
-        if [ -z "${boot_animation}" ] || [ "${boot_animation}" = "stopped" ]; then
-          if timeout 15s adb shell pm path android >/dev/null 2>&1; then
-            echo "Emulator ready: API ${expected_api}; boot_completed=1; package manager responsive."
-            return 0
-          fi
+      if [ "$boot_completed" = "1" ] && [ "$actual_api" = "$expected_api" ]; then
+        if [ -z "$boot_animation" ] || [ "$boot_animation" = "stopped" ]; then
+          ready=1
+          break
         fi
       fi
     fi
     sleep 5
   done
-  echo "::error::Emulator did not reach a stable boot-ready state for API ${expected_api}."
+  if [ "$ready" -eq 1 ]; then
+    break
+  fi
+  echo "::warning::Emulator readiness attempt ${attempt}/3 failed."
   diagnostics
-  return 1
-}
-
-recover_adb() {
-  echo "::warning::Restarting ADB and waiting for a clean emulator state (attempt ${attempt})."
-  adb kill-server 2>&1 || true
-  sleep 2
-  adb start-server 2>&1 || true
-  timeout 45s adb wait-for-device || true
-  wait_for_ready
-}
-
-echo "Waiting for emulator API ${expected_api}."
-timeout 45s adb wait-for-device || true
-if ! wait_for_ready; then
-  recover_adb
-fi
-
-run_instrumentation() {
-  set -- --no-daemon --max-workers=2 --console=plain --stacktrace
-  if [ -n "${ANDROID_TEST_CLASS:-}" ]; then
-    set -- "$@" "-Pandroid.testInstrumentationRunnerArguments.class=${ANDROID_TEST_CLASS}"
-    echo "Running targeted instrumentation class/method: ${ANDROID_TEST_CLASS}"
-  else
-    echo "Running the complete connected Android instrumentation suite."
+  if [ "$attempt" -lt 3 ]; then
+    adb reconnect offline 2>&1 || true
+    sleep 5
   fi
-  if "$script_dir/gradle-retry.sh" "$@" :app:connectedDebugAndroidTest >"${log_file}" 2>&1; then
-    cat "${log_file}"
-    return 0
-  else
-    result=$?
-    cat "${log_file}"
-    return "${result}"
-  fi
-}
-
-is_retryable_infrastructure_failure() {
-  # Once instrumentation has started, never classify a failure as retryable:
-  # this prevents an application/test failure from being masked by incidental
-  # ADB or emulator diagnostics later in the same Gradle log.
-  if grep -Eq 'Starting [0-9]+ tests on emulator|There were failing tests|(^|[[:space:]])FAILED([[:space:]]|$)' "${log_file}"; then
-    return 1
-  fi
-
-  grep -Eiq 'No compatible devices connected|No connected devices|Failed to install.*device|Failed to install split APK|Failed to commit install session|Broken pipe|API level=1|Unknown API Level|ShellCommandUnresponsiveException|Unable to connect to adb|Could not load test results' "${log_file}" ||
-    { grep -Eiq 'device offline|device unauthorized|Lost network stack|FATAL EXCEPTION IN SYSTEM PROCESS|DeadSystemException' "${log_file}" &&
-      ! grep -Eq 'Starting [0-9]+ tests on emulator' "${log_file}"; }
-}
-
-if run_instrumentation; then
-  echo "Instrumentation tests passed on API ${expected_api}."
-  exit 0
-else
-  test_rc=$?
-fi
-
-# Permit at most two bounded retries, and only for failures before instrumentation
-# starts. Assertion failures and ordinary application test failures are never retried.
-while [ "${attempt}" -lt 3 ] && is_retryable_infrastructure_failure; do
   attempt=$((attempt + 1))
-  log_file="${log_prefix}-attempt-${attempt}.log"
-  echo "::warning::Detected a pre-instrumentation emulator/ADB failure on API ${expected_api}; bounded recovery ${attempt}/2."
-  recover_adb
-  if run_instrumentation; then
-    echo "Instrumentation tests passed after infrastructure recovery on API ${expected_api}."
-    exit 0
-  else
-    test_rc=$?
-  fi
 done
 
-echo "::error::Instrumentation tests failed on API ${expected_api}; no further retries will hide this result."
-diagnostics
-exit "${test_rc}"
+if [ "$ready" -ne 1 ]; then
+  echo "::error::Emulator failed boot-readiness checks after 3 bounded attempts."
+  diagnostics
+  exit 1
+fi
+
+echo "Emulator ready: API ${expected_api}; boot_completed=1."
+adb shell getprop ro.build.version.sdk
+adb shell pm path android >/dev/null
+
+source_url="$(python3 -c 'import json; print(json.load(open("content/manifests/maale-2008-source-manifest.json", encoding="utf-8"))["source"]["archive_url"])')"
+case "$source_url" in
+  https://*) ;;
+  *) echo "::error::The authorized source URL must use HTTPS."; exit 1 ;;
+esac
+
+archive="$tmp_dir/mdyeth_usfm.zip"
+database="$tmp_dir/mdyeth.sqlite"
+report="$tmp_dir/mdyeth-build-report.json"
+
+echo "Downloading the authorized Maale source to runner-temporary storage."
+curl --fail --location --retry 3 --retry-all-errors --silent --show-error \
+  "$source_url" --output "$archive"
+
+python3 tools/usfm_content_pipeline.py \
+  --archive "$archive" \
+  --manifest content/manifests/maale-2008-source-manifest.json \
+  --registry content/canon/66-v1/registry.json \
+  --output "$database" \
+  --report "$report"
+
+python3 tools/build_android_content_asset.py \
+  --database "$database" \
+  --report "$report" \
+  --source-manifest content/manifests/maale-2008-source-manifest.json \
+  --output-dir "$asset_dir"
+
+echo "Verified Maale test content is now available only in this emulator job workspace."
+
+mkdir -p app/build
+if sh "$script_dir/gradle-retry.sh" \
+    --no-daemon --stacktrace --max-workers=2 --console=plain \
+    :app:testDebugUnitTest :app:connectedDebugAndroidTest \
+    >"$log_file" 2>&1; then
+  cat "$log_file"
+  echo "Unit and instrumentation tests passed on API ${expected_api}."
+else
+  test_rc=$?
+  cat "$log_file"
+  echo "::error::Instrumentation tests failed on API ${expected_api}; collecting diagnostics."
+  diagnostics
+  exit "$test_rc"
+fi
