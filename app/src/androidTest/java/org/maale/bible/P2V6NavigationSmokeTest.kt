@@ -23,7 +23,7 @@ class P2V6NavigationSmokeTest {
         composeRule.onNodeWithText("Back to books").performClick()
         composeRule.onNodeWithText("Books of the Maale Bible").assertIsDisplayed()
         composeRule.onAllNodesWithText("Search")[0].performClick()
-        composeRule.onNodeWithText("Offline search becomes available when the separately approved local scripture dataset is integrated.")
-            .assertIsDisplayed()
+        composeRule.onNodeWithText("Search the catalogue").assertIsDisplayed()
+        composeRule.onNodeWithText("66 books found").assertIsDisplayed()
     }
 }
