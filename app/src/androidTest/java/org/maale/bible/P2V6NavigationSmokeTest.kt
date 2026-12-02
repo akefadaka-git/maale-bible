@@ -198,7 +198,7 @@ class P2V6NavigationSmokeTest {
         composeRule.onNodeWithText("Canonical book ID • GEN").assertIsDisplayed()
         composeRule.onNodeWithText(
             "Verified Maale scripture text is not available in this build yet."
-        ).performScrollTo().assertIsDisplayed()
+        ).assertIsDisplayed()
         mark("reader-05-reader-back")
         composeRule.onNodeWithText("←").performClick()
         mark("reader-06-learning-back-to-books")
@@ -271,13 +271,13 @@ class P2V6NavigationSmokeTest {
         composeRule.onNodeWithText("ዘፍጥረት — መጀመሪያ፣ የሰው ልጅና የእስራኤል ቤተሰብ").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("ፈተና").performScrollTo()
         composeRule.onNodeWithText("ፈተና").performClick()
-        composeRule.onNodeWithText("ጥያቄ 1 ከ 8").assertIsDisplayed()
-        composeRule.onNodeWithText("በዘፍጥረት 1 መሠረት የመጀመሪያው ምዕራፍ እግዚአብሔር ምን እንዳደረገ ያቀርባል?").assertIsDisplayed()
-        composeRule.onNodeWithTag("quiz_option_A").performClick()
-        composeRule.onNodeWithText("መልሱን አረጋግጥ").performClick()
-        composeRule.onNodeWithText("ትክክል").assertIsDisplayed()
-        composeRule.onNodeWithText("ቀጣይ ጥያቄ").performClick()
-        composeRule.onNodeWithText("ጥያቄ 2 ከ 8").assertIsDisplayed()
+        composeRule.onNodeWithText("ጥያቄ 1 ከ 8").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("በዘፍጥረት 1 መሠረት የመጀመሪያው ምዕራፍ እግዚአብሔር ምን እንዳደረገ ያቀርባል?").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("quiz_option_A").performScrollTo().performClick()
+        composeRule.onNodeWithText("መልሱን አረጋግጥ").performScrollTo().performClick()
+        composeRule.onNodeWithText("ትክክል").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("ቀጣይ ጥያቄ").performScrollTo().performClick()
+        composeRule.onNodeWithText("ጥያቄ 2 ከ 8").performScrollTo().assertIsDisplayed()
 
         mark("draft-05-switch-english")
         composeRule.onNodeWithTag("language_selector").performClick()
@@ -289,8 +289,8 @@ class P2V6NavigationSmokeTest {
         composeRule.onNodeWithText("Genesis — beginnings, humanity and the family of Israel").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Quiz").performScrollTo()
         composeRule.onNodeWithText("Quiz").performClick()
-        composeRule.onNodeWithText("According to Genesis 1, what does the opening chapter present God doing?").assertIsDisplayed()
-        composeRule.onNodeWithText("Check answer").assertIsDisplayed()
+        composeRule.onNodeWithText("According to Genesis 1, what does the opening chapter present God doing?").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Check answer").performScrollTo().assertIsDisplayed()
     }
 
 
