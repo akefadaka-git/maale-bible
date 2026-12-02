@@ -49,7 +49,7 @@ The GitHub Actions workflow runs on relevant pull requests, changes pushed to `m
 
 ## Binding content restrictions
 
-- `content_intake_authorized=false` remains in force.
+- Owner authorized multilingual content-intake work for controlled, source-specific assessment. This does not authorize production ingestion, product integration, public scripture commits or distribution; `content_intake_authorized=false` remains in force for those activities.
 - Do not commit USFM, USX, scripture excerpts, raw source archives or derived scripture datasets.
 - Keep the original source archive and extracted scripture files in restricted, non-public evidence storage.
 - Audio, images, fonts, logos, maps, recordings and third-party metadata require separate rights evidence.
