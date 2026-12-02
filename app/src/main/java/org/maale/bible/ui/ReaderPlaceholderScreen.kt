@@ -220,6 +220,7 @@ private fun ScriptureUnavailablePanel(fontSize: Float) {
             Text(stringResource(R.string.reader_quiet_space), style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
             Text(stringResource(R.string.reader_content_unavailable),
+                modifier = Modifier.testTag("reader_content_unavailable"),
                 style = MaterialTheme.typography.bodyLarge.copy(fontSize = fontSize.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.secondaryContainer) {

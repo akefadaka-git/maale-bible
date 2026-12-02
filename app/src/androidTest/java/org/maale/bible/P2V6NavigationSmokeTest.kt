@@ -196,9 +196,10 @@ class P2V6NavigationSmokeTest {
         mark("reader-04-await-canonical-reader")
         awaitText("Canonical book ID • GEN")
         composeRule.onNodeWithText("Canonical book ID • GEN").assertIsDisplayed()
-        composeRule.onNodeWithText(
-            "Verified Maale scripture text is not available in this build yet."
-        ).assertIsDisplayed()
+        composeRule.waitUntil(10_000L) {
+            composeRule.onAllNodesWithTag("reader_content_unavailable").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("reader_content_unavailable").assertIsDisplayed()
         mark("reader-05-reader-back")
         composeRule.onNodeWithText("←").performClick()
         mark("reader-06-learning-back-to-books")
@@ -286,6 +287,7 @@ class P2V6NavigationSmokeTest {
         awaitText("Bible book learning centre")
         composeRule.onNodeWithText("Bible book learning centre").performScrollTo()
         composeRule.onNodeWithText("Bible book learning centre").assertIsDisplayed()
+        composeRule.onNodeWithText("Introduction").performScrollTo().performClick()
         composeRule.onNodeWithText("Genesis — beginnings, humanity and the family of Israel").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Quiz").performScrollTo()
         composeRule.onNodeWithText("Quiz").performClick()
