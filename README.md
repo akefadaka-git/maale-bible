@@ -2,75 +2,62 @@
 
 An initiative to establish an authoritative, rights-cleared Maale Bible source and build an offline-first reading experience.
 
-## Current phase: A4 — offline study and verified-content foundation
+## Governance status
 
-A2 source verification for the 2008 Maale Full Bible (MDYTWF / mdyeth) was closed by Owner acceptance on 2026-11-07, with the named Maale-language/Ethiopic-script specialist review explicitly deferred as an accepted residual risk. The exact archive's integrity and structural baseline is recorded in the A2 reports.
+- **A1:** CLOSED — FINAL.
+- **A2 source readiness:** PARTIAL / OPEN. The source-baseline evidence is recorded, but overall A2 closure has not been established; remaining acceptance gates and specialist review are not claimed complete.
+- **A3 Android foundation:** separately authorized and integrated on `main`; it is not part of the A2 source-readiness gate.
+- **A4 and release:** separately governed; no release, signing, deployment or publication is authorized by A2 closure.
 
-On 2026-11-08, the Owner authorized controlled content intake for Maale, Amharic, English and other necessary Bible/study resources. This authorization supersedes the earlier blanket `content_intake_authorized=false` restriction, but does not approve every source. Each edition/resource must pass its own provenance, licence/permission, integrity, quality, language and architecture gates before integration or distribution.
+The recorded source-baseline evidence does not close the overall A2 stage. A2 remains PARTIAL / OPEN pending completion and reconciliation of its ordered acceptance gates. Maale-language/Ethiopic-script specialist review remains deferred and is not claimed as passed.
 
-The selected Maale source is the 2008 Full Bible, MDYTWF / mdyeth, distinct from the 2007 MDYBSE New Testament. The Owner-supplied rights-holder clarification states CC BY-SA 4.0 for the 2008 Full Bible. The original email/signatory authentication remains a caveat; no independent legal opinion is claimed.
+## A2 source baseline
 
-## Current implementation
+- Selected edition: 2008 Maale Full Bible, `MDYTWF / mdyeth`.
+- Licence: CC BY-SA 4.0, as documented in the Owner-supplied rights-holder response and official edition record.
+- Archive SHA-256: `4d08dbde11d34c33c630986a59282bcf85bfdd21799c20f97f3b93ef39a32d11`.
+- Archive: 70 entries; 66 USFM files; signed checksum list 68/68 verified.
+- Structure: 66/66 book IDs, 1,189 chapters, 30,506 verse-marker lines.
+- Encoding: 66/66 strict UTF-8; zero replacement characters and zero non-NFC files.
+- Signing-key trust state: UNDEFINED; cryptographic validity is not represented as independent identity certification.
 
-- A3 Android foundation merged to `main` through PR #50.
-- A4 P2 offline study suite is being integrated through a current-main reconciliation PR.
-- The P2 foundation adds stable canonical book/passage identity, local study persistence, encrypted backup/restore planning, verified-USFM import contracts, source manifests and offline search verification.
-- The Android app remains a development foundation. Passing build/tests do not constitute source approval, language approval, product integration approval or release readiness.
+See [A2 final closure record](docs/source-verification/A2_FINAL_CLOSURE_RECORD_2026-11-12.md), [A2 completion register](docs/source-verification/A2_COMPLETION_AND_BLOCKER_REGISTER.md), and [source verification procedure](docs/source-verification/README.md).
 
-## A2 contents and source controls
+## Repository contents
 
-- Product scope and A2 acceptance gates: docs/product/A2_SCOPE.md
-- Rights and permissions decision: docs/licensing/RIGHTS_GATE.md
-- CC BY-SA 4.0 implementation and release controls: docs/licensing/LICENCE_COMPLIANCE_CONTROLS.md
-- Owner content-intake authorization: docs/governance/OWNER_CONTENT_INTAKE_AUTHORIZATION_2026-11-08.md
-- Detailed rights/edition evidence: docs/source-verification/RIGHTS_EDITION_RECONCILIATION_2026-11-07.md
-- Owner-accepted real-source validation report: docs/source-verification/REAL_SOURCE_VALIDATION_REPORT_2026-11-07.md
-- Source register: content/source-register/README.md
-- 2008 Maale source manifest (metadata and hashes only): content/manifests/maale-2008-source-manifest.json
-- Candidate source register: content/source-register/README.md
-- Source manifest schema: content/manifests/source-manifest.schema.json
-- Optional expected book/chapter inventory schema: content/manifests/expected-inventory.schema.json
-- Versioned USFM audit report schema (v1.2.0): content/manifests/usfm-audit-report.schema.json
-- Source verification procedure: docs/source-verification/README.md
-- Source package readiness and safety checklist: docs/source-verification/SOURCE_READINESS_CHECKLIST.md
-- ZIP metadata-only preflight: tools/archive_preflight.py
-- Local USFM structural audit: tools/usfm_audit.py
-- Synthetic ZIP preflight tests: tools/tests/test_archive_preflight.py
-- Synthetic USFM regression tests: tools/tests/test_usfm_audit.py
+- Product and A2 scope: `docs/product/A2_SCOPE.md`
+- Rights and licence gate: `docs/licensing/RIGHTS_GATE.md`
+- Licence implementation controls for later product/release work: `docs/licensing/LICENCE_COMPLIANCE_CONTROLS.md`
+- Candidate source register: `content/source-register/README.md`
+- Owner-approved 66-book inventory: `content/manifests/candidate-book-inventory.json`
+- Metadata-only immutable source baseline: `content/manifests/maale-source-baseline-manifest.json`
+- Per-file SHA-256 inventory: `content/manifests/maale-usfm-file-hashes.json`
+- Source manifest schema: `content/manifests/source-manifest.schema.json`
+- Expected inventory schema: `content/manifests/expected-inventory.schema.json`
+- USFM audit report schema: `content/manifests/usfm-audit-report.schema.json`
+- ZIP metadata preflight: `tools/archive_preflight.py`
+- USFM structural audit: `tools/usfm_audit.py`
+- Synthetic and baseline metadata regression tests: `tools/tests/`
 
-## Run synthetic source-tool tests
+## Run A2 tests
 
 Requires Python 3.10+:
 
     python -m unittest discover -s tools/tests -v
 
-## Preflight an authorized ZIP package
+The GitHub Actions workflow runs on relevant pull requests, changes pushed to `main`, and manual dispatch. CI uses synthetic fixtures and metadata-only evidence; the real scripture archive is not stored in or processed by public CI.
 
-Only after source-specific Owner intake authorization and rights review:
+## Binding content restrictions
 
-    python tools/archive_preflight.py SOURCE_PACKAGE.zip --output preflight-report.json
+- `content_intake_authorized=false` remains in force.
+- Do not commit USFM, USX, scripture excerpts, raw source archives or derived scripture datasets.
+- Keep the original source archive and extracted scripture files in restricted, non-public evidence storage.
+- Audio, images, fonts, logos, maps, recordings and third-party metadata require separate rights evidence.
+- Do not silently normalize, correct, transliterate, paraphrase or alter source scripture.
+- A2 closure does not authorize production ingestion, distribution, signing, release, deployment or publication.
 
-This inspects ZIP metadata and hashes the archive; it does not extract entries or authorize product integration.
 
-## Audit an authorized local source package
+## A4 offline-study integration
 
-Only after the exact source has passed its source-specific rights and intake gates:
+The A4 P2 offline-study foundation is being reconciled on this branch. It adds canonical passage identity, local study persistence, encrypted user-data backup/restore, verified-source import contracts, metadata-only source manifests, and Android/host verification. These are development foundations, not evidence of A2 closure, production content ingestion, source approval, release readiness, signing, deployment, or publication.
 
-    python tools/usfm_audit.py --manifest MANIFEST.json --source-root SOURCE_DIRECTORY --output audit-report.json
-
-If an independently reviewed and Owner-approved expected inventory is available, it may be supplied explicitly:
-
-    python tools/usfm_audit.py --manifest MANIFEST.json --source-root SOURCE_DIRECTORY --expected-inventory EXPECTED_INVENTORY.json --output audit-report.json
-
-The expected inventory contains book IDs and chapter numbers only. It is optional and requires a source reference and an explicit Owner approval reference. Duplicate `books[].book_id` values are rejected by the audit engine at runtime; JSON Schema validation alone cannot enforce uniqueness by that property, so consumers must run the audit engine. When a package includes unsupported formats, the inventory comparison is marked not verifiable rather than treating uninspected books as missing. It must not be treated as a canon assertion unless its reference has been independently established and approved.
-
-The audit reports structural metadata, stable issue codes, and file hashes; it does not print scripture text. A passing audit is not proof of canon completeness, translation accuracy, linguistic correctness, legal permission, or publication readiness.
-
-## Content and distribution boundaries
-
-- Controlled source intake is authorized only within the 2026-11-08 Owner authorization and per-source gates.
-- Do not commit raw scripture text, source archives, audio, scans, or restricted reference assets to this public repository unless the exact licence expressly permits public redistribution and the repository distribution model is approved.
-- Do not infer that the Maale CC BY-SA 4.0 licence covers Amharic/English editions or third-party audio, maps, fonts, images, logos or commentary.
-- Preserve required attribution, modification notices and ShareAlike obligations.
-- Specialist Maale-language/Ethiopic-script review remains an accepted residual-risk item; no specialist sign-off is claimed.
-- Merge, signing, deployment, store publication and public release remain separate stage-gated decisions.
