@@ -18,6 +18,15 @@ val excludeDraftLearningContent = providers.gradleProperty("excludeDraftLearning
     .orElse(false)
     .get()
 
+// Build public/CI assets from an explicit filtered copy. AndroidSourceDirectorySet
+// does not expose Gradle's PatternFilterable.exclude API in this AGP configuration.
+val contentSafeAssetsDirectory = layout.buildDirectory.dir("generated/contentSafeAssets/main")
+val prepareContentSafeAssets by tasks.registering(org.gradle.api.tasks.Sync::class) {
+    from(layout.projectDirectory.dir("src/main/assets"))
+    exclude("content/books/**", "content/packages/**")
+    into(contentSafeAssetsDirectory)
+}
+
 android {
     namespace = "org.maale.bible"
     compileSdk = 36
@@ -37,19 +46,16 @@ android {
         buildConfig = true
     }
 
-    sourceSets {
-        getByName("main") {
-            if (excludeDraftLearningContent) {
-                // Public CI APK artifacts must not expose unapproved draft guides
-                // or a private test-only scripture package.
-                assets.exclude("content/books/**", "content/packages/**")
-            }
-        }
-    }
-
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+if (excludeDraftLearningContent) {
+    android.sourceSets.getByName("main").assets.setSrcDirs(listOf(contentSafeAssetsDirectory))
+    tasks.named("preBuild").configure {
+        dependsOn(prepareContentSafeAssets)
     }
 }
 

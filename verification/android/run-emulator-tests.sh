@@ -15,6 +15,12 @@ cleanup() {
 }
 trap cleanup EXIT HUP INT TERM
 
+capture_compose_evidence() {
+  mkdir -p app/build
+  timeout 20s adb logcat -d -s P2V6NavigationSmokeTest:I \
+    >"app/build/ci-emulator-api-${expected_api}-compose-evidence.log" 2>&1 || true
+}
+
 diagnostics() {
   echo "::group::Android emulator diagnostics (API ${expected_api})"
   adb devices -l 2>&1 || true
@@ -106,10 +112,12 @@ if sh "$script_dir/gradle-retry.sh" \
     --no-daemon --stacktrace --max-workers=2 --console=plain \
     :app:testDebugUnitTest :app:connectedDebugAndroidTest \
     >"$log_file" 2>&1; then
+  capture_compose_evidence
   cat "$log_file"
   echo "Unit and instrumentation tests passed on API ${expected_api}."
 else
   test_rc=$?
+  capture_compose_evidence
   cat "$log_file"
   echo "::error::Instrumentation tests failed on API ${expected_api}; collecting diagnostics."
   diagnostics

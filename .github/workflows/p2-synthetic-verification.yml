@@ -55,7 +55,7 @@ jobs:
       fail-fast: false
       max-parallel: 1
       matrix:
-        api: ${{ github.event_name == 'pull_request' && fromJSON('[30]') || (inputs.full_android_matrix && fromJSON('[26,28,30,33,35,36]')) || fromJSON('[30]') }}
+        api: ${{ github.event_name == 'pull_request' && fromJSON('[30]') || (inputs.full_android_matrix && fromJSON('[26,28,30,33,35,36]')) || (github.event_name == 'push' && github.ref == 'refs/heads/fix/a2-remediation-complete' && fromJSON('[26,28,30,33,35,36]')) || fromJSON('[30]') }}
     steps:
       - uses: actions/checkout@v4
 
@@ -147,6 +147,7 @@ jobs:
           retention-days: 7
           path: |
             app/build/ci-emulator-api-${{ matrix.api }}.log
+            app/build/ci-emulator-api-${{ matrix.api }}-compose-evidence.log
             app/build/reports/androidTests/connected/debug/**
             app/build/outputs/androidTest-results/connected/debug/**
 

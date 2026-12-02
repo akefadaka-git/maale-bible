@@ -8,6 +8,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.printToLog
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -16,7 +18,9 @@ import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.espresso.Espresso
 import android.content.Context
+import android.os.Build
 import android.util.Log
+import android.view.WindowInsets
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -28,6 +32,39 @@ import org.maale.bible.data.auth.AuthApiClient
 
 class P2V6NavigationSmokeTest {
     private fun mark(step: String) = Log.i("P2V6NavigationSmokeTest", step)
+
+    private fun imeVisible(): Boolean {
+        if (Build.VERSION.SDK_INT < 30) return false
+        return composeRule.activity.window.decorView.rootWindowInsets
+            ?.isVisible(WindowInsets.Type.ime()) == true
+    }
+
+    private fun captureViewportEvidence(label: String, tag: String) {
+        val nodes = composeRule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes()
+        val node = nodes.firstOrNull()
+        val decor = composeRule.activity.window.decorView
+        val insets = decor.rootWindowInsets
+        val imeBottomPx = if (Build.VERSION.SDK_INT >= 30) {
+            insets?.getInsets(WindowInsets.Type.ime())?.bottom ?: -1
+        } else {
+            -1
+        }
+        val root = composeRule.onRoot(useUnmergedTree = true).fetchSemanticsNode()
+        Log.i(
+            "P2V6NavigationSmokeTest",
+            "VIEWPORT_EVIDENCE label=$label tag=$tag nodes=${nodes.size} " +
+                "nodeBoundsInRoot=${node?.boundsInRoot} nodeBoundsInWindow=${node?.boundsInWindow} " +
+                "nodeConfig=${node?.config} rootSize=${root.size} decorHeightPx=${decor.height} " +
+                "imeVisible=${imeVisible()} imeBottomPx=$imeBottomPx"
+        )
+        composeRule.onRoot(useUnmergedTree = true).printToLog("P2V6-$label")
+    }
+
+    private fun awaitImeHidden() {
+        if (Build.VERSION.SDK_INT >= 30) {
+            composeRule.waitUntil(5_000L) { !imeVisible() }
+        }
+    }
 
     private fun awaitText(text: String, timeoutMillis: Long = 10_000L) {
         composeRule.waitUntil(timeoutMillis) {
@@ -45,14 +82,20 @@ class P2V6NavigationSmokeTest {
         composeRule.onNodeWithTag("books_search").performScrollTo()
             .performTextClearance()
             .performTextInput("Genesis")
+        captureViewportEvidence("search-after-input-before-ime-dismissal", "books_results_count")
         Espresso.pressBack()
+        awaitImeHidden()
         composeRule.waitForIdle()
+        captureViewportEvidence("search-after-ime-dismissal", "books_results_count")
         awaitText("1 books found")
         composeRule.onNodeWithTag("books_results_count").performScrollTo().assertIsDisplayed()
+        captureViewportEvidence("search-after-count-scroll", "books_results_count")
 
         mark("genesis-02-scroll-single-lazy-list-to-genesis")
+        captureViewportEvidence("genesis-before-tag-scroll", "book_card_GEN")
         composeRule.onNodeWithTag("books_list")
             .performScrollToNode(hasTestTag("book_card_GEN"))
+        captureViewportEvidence("genesis-after-tag-scroll", "book_card_GEN")
         val genesisCard = composeRule.onNodeWithTag("book_card_GEN")
             .assertIsDisplayed()
             .assertHasClickAction()
@@ -169,12 +212,18 @@ class P2V6NavigationSmokeTest {
         composeRule.onNodeWithTag("books_search").performScrollTo()
             .performTextClearance()
             .performTextInput("Genesis")
+        captureViewportEvidence("catalogue-search-after-input-before-ime-dismissal", "books_results_count")
         Espresso.pressBack()
+        awaitImeHidden()
         composeRule.waitForIdle()
+        captureViewportEvidence("catalogue-search-after-ime-dismissal", "books_results_count")
         awaitText("1 books found")
         composeRule.onNodeWithTag("books_results_count").performScrollTo().assertIsDisplayed()
+        captureViewportEvidence("catalogue-search-after-count-scroll", "books_results_count")
+        captureViewportEvidence("catalogue-genesis-before-tag-scroll", "book_card_GEN")
         composeRule.onNodeWithTag("books_list")
             .performScrollToNode(hasTestTag("book_card_GEN"))
+        captureViewportEvidence("catalogue-genesis-after-tag-scroll", "book_card_GEN")
         composeRule.onNodeWithTag("book_card_GEN").assertIsDisplayed()
     }
 
