@@ -33,8 +33,8 @@ jobs:
           python-version: '3.12'
       - run: python verification/canon/canonical_registry_verify.py
       - run: python verification/canon/maale_source_canon_reconcile.py
-      - run: python tools/tests/test_usfm_content_pipeline.py
-      - run: python tools/tests/test_android_content_package.py
+      - run: python -m tools.tests.test_usfm_content_pipeline
+      - run: python -m tools.tests.test_android_content_package
       - run: python verification/android/test_gradle_retry.py
       - name: Validate emulator runner scripts
         run: |
