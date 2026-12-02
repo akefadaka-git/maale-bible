@@ -51,4 +51,4 @@ The tests create their own synthetic database; no licensed scripture text or pro
 
 Run the Android instrumentation matrix on API 26/28/30/33/35/36. After it passes, wire the installed store into the reader and search UI with explicit no-content/installed-content states, then create a separately verified private content package and exercise the end-to-end import on devices.
 
-No merge to `main`, signing, deployment or publication is authorized by this work.
+Owner has separately authorized this source-pipeline integration into `main` after exact-head verification. Signing, deployment and publication remain unauthorized.
