@@ -4,15 +4,11 @@
 set -eu
 
 expected_api="${ANDROID_EXPECTED_API:?ANDROID_EXPECTED_API must be set}"
-log_prefix="app/build/ci-emulator-api-${expected_api}"
-attempt=1
-log_file="${log_prefix}-attempt-${attempt}.log"
-mkdir -p "$(dirname "${log_file}")"
 
 diagnostics() {
   echo "::group::Android emulator diagnostics (API ${expected_api})"
   adb devices -l 2>&1 || true
-  for prop in sys.boot_completed init.svc.bootanim ro.build.version.sdk; do
+  for prop in sys.boot_completed init.svc.bootanim ro.build.version.sdk ro.build.version.release; do
     echo "--- ${prop} ---"
     timeout 10s adb shell getprop "${prop}" 2>&1 || true
   done
@@ -23,91 +19,53 @@ diagnostics() {
   echo "::endgroup::"
 }
 
-wait_for_ready() {
-  deadline=$(( $(date +%s) + 360 ))
+ready=0
+attempt=1
+while [ "${attempt}" -le 3 ]; do
+  echo "Emulator readiness attempt ${attempt}/3 (API ${expected_api})"
+  timeout 30s adb wait-for-device || true
+  deadline=$(( $(date +%s) + 180 ))
   while [ "$(date +%s)" -lt "${deadline}" ]; do
-    state="$(timeout 8s adb get-state 2>/dev/null || true)"
+    state="$(timeout 5s adb get-state 2>/dev/null || true)"
     if [ "${state}" = "device" ]; then
       boot_completed="$(timeout 8s adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
       boot_animation="$(timeout 8s adb shell getprop init.svc.bootanim 2>/dev/null | tr -d '\r' || true)"
       actual_api="$(timeout 8s adb shell getprop ro.build.version.sdk 2>/dev/null | tr -d '\r' || true)"
       if [ "${boot_completed}" = "1" ] && [ "${actual_api}" = "${expected_api}" ]; then
         if [ -z "${boot_animation}" ] || [ "${boot_animation}" = "stopped" ]; then
-          if timeout 15s adb shell pm path android >/dev/null 2>&1; then
-            echo "Emulator ready: API ${expected_api}; boot_completed=1; package manager responsive."
-            return 0
-          fi
+          ready=1
+          break
         fi
       fi
     fi
     sleep 5
   done
-  echo "::error::Emulator did not reach a stable boot-ready state for API ${expected_api}."
+  if [ "${ready}" -eq 1 ]; then
+    break
+  fi
+  echo "::warning::Emulator readiness attempt ${attempt}/3 failed."
   diagnostics
-  return 1
-}
-
-recover_adb() {
-  echo "::warning::Restarting ADB and waiting for a clean emulator state (attempt ${attempt})."
-  adb kill-server 2>&1 || true
-  sleep 2
-  adb start-server 2>&1 || true
-  timeout 45s adb wait-for-device || true
-  wait_for_ready
-}
-
-echo "Waiting for emulator API ${expected_api}."
-timeout 45s adb wait-for-device || true
-if ! wait_for_ready; then
-  recover_adb
-fi
-
-run_instrumentation() {
-  if ./gradlew --no-daemon --max-workers=2 --console=plain --stacktrace :app:connectedDebugAndroidTest >"${log_file}" 2>&1; then
-    cat "${log_file}"
-    return 0
-  else
-    result=$?
-    cat "${log_file}"
-    return "${result}"
+  if [ "${attempt}" -lt 3 ]; then
+    adb reconnect offline 2>&1 || true
+    sleep 5
   fi
-}
-
-is_retryable_infrastructure_failure() {
-  # Once instrumentation has started, never classify a failure as retryable:
-  # this prevents an application/test failure from being masked by incidental
-  # ADB or emulator diagnostics later in the same Gradle log.
-  if grep -Eq 'Starting [0-9]+ tests on emulator|There were failing tests|(^|[[:space:]])FAILED([[:space:]]|$)' "${log_file}"; then
-    return 1
-  fi
-
-  grep -Eiq 'No compatible devices connected|No connected devices|Failed to install.*device|Failed to install split APK|Failed to commit install session|Broken pipe|API level=1|Unknown API Level|ShellCommandUnresponsiveException|Unable to connect to adb|Could not load test results' "${log_file}" ||
-    { grep -Eiq 'device offline|device unauthorized|Lost network stack|FATAL EXCEPTION IN SYSTEM PROCESS|DeadSystemException' "${log_file}" &&
-      ! grep -Eq 'Starting [0-9]+ tests on emulator' "${log_file}"; }
-}
-
-if run_instrumentation; then
-  echo "Instrumentation tests passed on API ${expected_api}."
-  exit 0
-else
-  test_rc=$?
-fi
-
-# Permit at most two bounded retries, and only for failures before instrumentation
-# starts. Assertion failures and ordinary application test failures are never retried.
-while [ "${attempt}" -lt 3 ] && is_retryable_infrastructure_failure; do
   attempt=$((attempt + 1))
-  log_file="${log_prefix}-attempt-${attempt}.log"
-  echo "::warning::Detected a pre-instrumentation emulator/ADB failure on API ${expected_api}; bounded recovery ${attempt}/2."
-  recover_adb
-  if run_instrumentation; then
-    echo "Instrumentation tests passed after infrastructure recovery on API ${expected_api}."
-    exit 0
-  else
-    test_rc=$?
-  fi
 done
 
-echo "::error::Instrumentation tests failed on API ${expected_api}; no further retries will hide this result."
-diagnostics
-exit "${test_rc}"
+if [ "${ready}" -ne 1 ]; then
+  echo "::error::Emulator failed boot-readiness checks after 3 bounded attempts."
+  diagnostics
+  exit 1
+fi
+
+echo "Emulator ready: API ${expected_api}; boot_completed=1."
+adb shell getprop ro.build.version.sdk
+adb shell pm path android >/dev/null
+if ./gradlew --no-daemon :app:testDebugUnitTest :app:connectedDebugAndroidTest; then
+  echo "Unit and instrumentation tests passed on API ${expected_api}."
+else
+  test_rc=$?
+  echo "::error::Instrumentation tests failed on API ${expected_api}; collecting diagnostics."
+  diagnostics
+  exit "${test_rc}"
+fi

@@ -1,50 +1,58 @@
-# USFM Audit Engineering Note — 2026-11-05
+# USFM Audit Engineering Note — 2026-11-06
 
-> **STATUS UPDATE (2026-11-07):** The existing USFM audit suite was executed against PR #1 corrective head `7008e827c43dd5f3a611f99882d67b4e5635ade4`: 12/12 tests passed, exit code 0. Exact source Git blob hashes and execution details are recorded in PR #1. The new ZIP metadata preflight utility was executed against exact committed GitHub blobs: 14/14 synthetic tests passed, exit code 0. Its source blob is `e0498027c7384cac3a4b0096bdd4b869580ed9fa`; test blob is `8242c29cfc95dbcfcad5864c2bb6e63917203983`. The substantive rights/edition reconciliation is PASS — DOCUMENTARY; package acquisition remains NOT AUTHORIZED.
-
-Status at note creation: IMPLEMENTED IN REPOSITORY — EXECUTION EVIDENCE PENDING  
+Status: IMPLEMENTED ON REVIEW BRANCH — SYNTHETIC TEST EXECUTION VERIFIED AT PRIOR HEAD  
 Phase: A2 only  
-Scope: Synthetic structural tooling; no scripture source package was acquired or inspected.
+Branch: `feat/a2-manifest-inventory-audit`  
+Base: `a955203a249257e7dbf7d83f5077b43e434498e3`
 
-## Finding
+## Implemented increment
 
-Code inspection found that the initial audit implementation tracked chapter numbers and verse counts globally within a file. In a combined USFM file containing multiple books, chapter 1 in a second book could therefore be reported as a duplicate of chapter 1 in the first book, and verse counts could be conflated across books.
+The synthetic audit tooling now includes:
 
-## USFM audit change
+- Package-level duplicate book-ID detection across distinct USFM files. Repeated chapter numbers remain valid across books, and a multi-book file is not misclassified as a cross-file duplicate.
+- Manifest-declared `book_id` consistency checking against the USFM file.
+- Optional expected book/chapter inventory validation through `--expected-inventory`. The inventory schema requires a source reference and an explicit Owner approval reference, and lists book IDs and positive chapter numbers only. The tool does not invent or embed a canon inventory; the reference must be independently reviewed and Owner-approved before use.
+- Stable machine-readable issue codes with optional path and line context. Existing human-readable error messages remain available.
+- Versioned JSON schemas for expected inventory and audit report output. Report version is `1.2.0`.
+- Explicitly document that JSON Schema draft 2020-12 cannot enforce uniqueness of `books[].book_id` by projecting that property with `uniqueItems`; the audit engine enforces it at runtime and a dedicated synthetic regression test verifies fail-closed behavior.
 
-The audit now resets the current chapter on each new book marker, requires a book ID before a chapter marker, requires book and chapter before verse markers, tracks chapter numbers independently per book, tracks verse counts per BOOK:CHAPTER, and detects duplicate chapter numbers within the same book.
+## Report and rights behavior
 
-## Synthetic verification
+A structural pass never grants rights or authorizes content intake. The report always sets `content_intake_authorized` to false. Missing or invalid rights evidence keeps `rights_gate` at `BLOCKED`; complete evidence fields only move it to `DOCUMENTED_REQUIRES_OWNER_REVIEW`.
 
-USFM synthetic suite:
-- Exact pinned corrective head: `7008e827c43dd5f3a611f99882d67b4e5635ade4`.
-- Command: `/opt/pyvenv/bin/python -S -m unittest discover -s tools/tests -v`.
-- Result: 12 tests, all passed, exit code 0.
-- Fixtures contain placeholder text only.
+The optional inventory is an independently supplied structural comparison, not a canon, translation-completeness, or theological determination. An inventory mismatch or invalid inventory fails the structural audit. An inventory without a recorded Owner approval reference is invalid. If any manifest file uses an unsupported format, expected inventory comparison is marked NOT_VERIFIABLE rather than producing false missing-book findings.
 
-ZIP metadata preflight synthetic suite:
-- Exact module Git blob: `e0498027c7384cac3a4b0096bdd4b869580ed9fa`.
-- Exact test Git blob: `8242c29cfc95dbcfcad5864c2bb6e63917203983`.
-- Command: `/opt/pyvenv/bin/python -S -m unittest discover -s tools/tests -v` in an isolated reconstructed workspace containing the exact module and test bytes.
-- Result: 14 tests, all passed, exit code 0.
-- Cases cover path traversal, absolute/drive/backslash paths, case-fold and Unicode normalization collisions, symlinks, nested archives, file/total size and compression-ratio limits, entry count, corrupt archives, and a valid placeholder ZIP.
-- The utility reads ZIP central-directory metadata and hashes the archive; it never extracts entries or prints their contents.
+## Synthetic regression coverage added
 
-## Current verification status
+The tests now cover:
 
-- USFM synthetic suite on pinned PR #1 head: PASS — 12/12, exit code 0.
-- ZIP preflight synthetic suite on exact committed source blobs: PASS — 14/14, exit code 0.
-- Schema Draft 2020-12 meta-validation and conditional approval-reference behavior: PASS in isolated validation.
-- CI/workflow execution: NOT RUN.
-- Real Maale source validation: NOT RUN; source acquisition remains unauthorized.
-- Rights/edition reconciliation: PASS — DOCUMENTARY, based on Owner-supplied written rights-holder response.
-- Original email/signatory authentication review: PENDING.
-- Licence compliance controls: SPECIFIED; application implementation NOT STARTED.
-- Content intake authorization: FALSE.
+1. Existing per-book chapter and verse behavior.
+2. Stable USFM error codes for malformed marker order and duplicate chapters.
+3. Same chapter number across distinct books in one multi-book file.
+4. Duplicate book ID across separate package files.
+5. Manifest hash and rights-gate behavior.
+6. A matching expected inventory.
+7. An expected inventory chapter mismatch.
+8. An invalid inventory reference.
+9. Duplicate expected inventory book IDs are rejected with `INVENTORY_BOOK_ID_DUPLICATE`.
 
-## Remaining A2 engineering work
+All fixtures use placeholder text. No scripture source package was acquired or inspected.
 
-- Execute archive preflight only after separate Owner authorization for the exact package.
-- Add/verify expected book inventory validation against an Owner-approved reference, without embedding scripture text.
-- Complete independent Maale-language and Ethiopic-script review.
-- Keep source-content intake blocked pending separate Owner authorization.
+## Verification status — superseded by A2 closure
+
+The historical implementation status below is superseded by the exact-head and real-source evidence recorded in the A2 closure documents.
+
+- Corrective manifest/book-ID regression: merged through PR #49.
+- Current A2 tooling suite: 27 tests passed on run [#43199212983](https://github.com/akefadaka-git/maale-bible/actions/runs/43199212983), tested SHA `b54146c62b9a6e1fc9a530eab9eaed16535800e5`.
+- Real Maale source validation: PASS; see the 2026-11-07 report and 2026-11-12 independent re-verification.
+- Rights/edition gate: PASS — DOCUMENTARY, with email/signatory authentication caveat.
+- Content intake authorization: FALSE and remains binding.
+- Specialist language/script review: deferred and Owner-accepted; not passed.
+
+## Schema/runtime contract
+
+The expected-inventory schema explicitly documents that duplicate `books[].book_id` values are an application-level constraint. JSON Schema `uniqueItems` compares whole array items and cannot enforce uniqueness by a selected object property in this schema. The runtime validator rejects duplicate IDs with `INVENTORY_BOOK_ID_DUPLICATE`; the synthetic suite contains a regression test proving the fail-closed behavior. Consumers must run the audit engine in addition to schema validation.
+
+## Current disposition
+
+A2 source-readiness is CLOSED — OWNER-ACCEPTED WITH EXPLICIT SPECIALIST-REVIEW EXCEPTION. The historical implementation blockers above have been superseded by the A2 final closure record. The specialist review and application licence controls remain later release risks; content intake remains false.

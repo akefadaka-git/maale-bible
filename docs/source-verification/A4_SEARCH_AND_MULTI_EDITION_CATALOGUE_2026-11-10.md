@@ -65,4 +65,9 @@ No unrestricted bulk import is assumed from Open.Bible or eBible.org catalogs. E
 - Android instrumentation tests include multiple edition isolation.
 - Exact-head Android CI result is pending.
 
-No scripture payload is committed. No merge to `main`, signing, deployment or publication is authorized.
+No scripture payload is committed. Owner has separately authorized this catalogue/search integration into `main` after exact-head verification. Production ingestion, signing, deployment and publication remain unauthorized.
+
+
+## Current integration governance
+
+Overall A2 remains PARTIAL / OPEN. Edition-specific rights and completeness metadata must not be interpreted as blanket approval for in-app ingestion. This screen opens the source page or source package URL externally; it does not download, ingest or install scripture content. Each edition still requires its own rights, provenance, integrity and editorial gates.
