@@ -11,7 +11,8 @@ import androidx.compose.ui.Modifier
 private enum class AppDestination(val label: String) {
     HOME("Home"),
     BOOKS("Books"),
-    SEARCH("Search")
+    SEARCH("Search"),
+    BIBLES("Bibles")
 }
 
 @Composable
@@ -57,6 +58,7 @@ fun MaaleBibleApp() {
                     onSelectBook = { selectedBookId = it },
                     modifier = contentModifier
                 )
+                AppDestination.BIBLES -> BibleDownloadsScreen(modifier = contentModifier)
             }
         }
     }

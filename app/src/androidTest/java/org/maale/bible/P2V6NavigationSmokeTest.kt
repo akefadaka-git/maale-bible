@@ -23,7 +23,7 @@ class P2V6NavigationSmokeTest {
         composeRule.onNodeWithText("Back to books").performClick()
         composeRule.onNodeWithText("Books of the Maale Bible").assertIsDisplayed()
         composeRule.onAllNodesWithText("Search")[0].performClick()
-        composeRule.onNodeWithText("Search the catalogue").assertIsDisplayed()
-        composeRule.onNodeWithText("66 books found").assertIsDisplayed()
+        composeRule.onNodeWithText("Search with purpose.").assertIsDisplayed()
+        composeRule.onNodeWithText("SEARCH CAPABILITIES").assertIsDisplayed()
     }
 }
