@@ -197,9 +197,9 @@ class P2V6NavigationSmokeTest {
         awaitText("Canonical book ID • GEN")
         composeRule.onNodeWithText("Canonical book ID • GEN").assertIsDisplayed()
         composeRule.waitUntil(10_000L) {
-            composeRule.onAllNodesWithTag("reader_content_unavailable").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithTag("reader_chapter_content").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithTag("reader_content_unavailable").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_chapter_content").assertIsDisplayed()
         mark("reader-05-reader-back")
         composeRule.onNodeWithText("←").performClick()
         mark("reader-06-learning-back-to-books")

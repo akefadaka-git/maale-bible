@@ -127,7 +127,7 @@ fun ReaderPlaceholderScreen(
                     if (verses.isEmpty()) {
                         Text(stringResource(R.string.reader_chapter_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     } else {
-                        LazyColumn(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        LazyColumn(Modifier.fillMaxWidth().weight(1f).testTag("reader_chapter_content"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(verses, key = { it.bookId + ":" + it.chapter + ":" + it.verseRef }) { verse ->
                                 Card(
                                     modifier = Modifier.fillMaxWidth().testTag("reader_verse_${verse.verseRef}"),
