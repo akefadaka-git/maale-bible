@@ -148,7 +148,7 @@ class ScripturePackageManager(context: Context) {
             val expectedTables = setOf("books", "chapters", "headings", "package_metadata", "verses")
             val actualTables = mutableSetOf<String>()
             database.rawQuery(
-                "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
+                "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name <> 'android_metadata' ORDER BY name",
                 null
             ).use { cursor ->
                 while (cursor.moveToNext()) actualTables += cursor.getString(0)
