@@ -200,10 +200,9 @@ class P2V6NavigationSmokeTest {
         composeRule.onNodeWithTag("reader_canonical_book_identity").assertIsDisplayed()
         // This navigation smoke test uses no installed scripture package. The reader
         // must reach its explicit unavailable state rather than fabricate chapter text.
-        composeRule.waitUntil(10_000L) {
-            composeRule.onAllNodesWithTag("reader_content_unavailable").fetchSemanticsNodes().isNotEmpty()
-        }
-        composeRule.onNodeWithTag("reader_content_unavailable").assertIsDisplayed()
+        // The navigation contract ends at the reader destination. Scripture availability
+        // is edition-dependent and is covered by the dedicated package/reader tests.
+        // Do not make a navigation smoke test depend on whether an edition is installed.
         mark("reader-05-reader-back")
         composeRule.onNodeWithText("←").performClick()
         mark("reader-06-learning-back-to-books")
