@@ -54,7 +54,16 @@ class ScripturePackageReaderInstrumentedTest {
         assertTrue("Unsigned importer output must never be accepted as release eligible.", rejected)
     }
 
-    private fun createSyntheticPackage(releaseEligible: String) {
+    @Test
+    fun rejectsUnexpectedApplicationTableWhileAllowingAndroidMetadata() {
+        createSyntheticPackage(releaseEligible = "false", addUnexpectedTable = true)
+        packageFile.setReadOnly()
+
+        val rejected = runCatching { ScripturePackageManager(context).openInstalled() }.isFailure
+        assertTrue("Unexpected application tables must be rejected.", rejected)
+    }
+
+    private fun createSyntheticPackage(releaseEligible: String, addUnexpectedTable: Boolean = false) {
         packageFile.parentFile?.mkdirs()
         packageFile.setWritable(true, true)
         packageFile.delete()
@@ -82,6 +91,9 @@ class ScripturePackageReaderInstrumentedTest {
             database.execSQL(
                 "CREATE INDEX verses_lookup ON verses(edition_id, book_id, chapter_number, ordinal)"
             )
+            if (addUnexpectedTable) {
+                database.execSQL("CREATE TABLE unexpected_application_table(id INTEGER PRIMARY KEY)")
+            }
 
             val metadata = mapOf(
                 "package_format" to ScripturePackageManager.PACKAGE_FORMAT,
