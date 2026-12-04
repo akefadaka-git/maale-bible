@@ -186,6 +186,7 @@ private fun ReaderBookIdentity(bookName: String, usfmId: String) {
         Text(bookName, style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onBackground,
             fontWeight = FontWeight.SemiBold)
         Text(stringResource(R.string.reader_canonical_book_id) + " • " + usfmId,
+            modifier = Modifier.testTag("reader_canonical_book_identity"),
             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
