@@ -194,12 +194,16 @@ class P2V6NavigationSmokeTest {
         mark("reader-03-open-reader")
         composeRule.onNodeWithText("Open this book in the Bible reader").performScrollTo().performClick()
         mark("reader-04-await-canonical-reader")
-        awaitText("Canonical book ID • GEN")
-        composeRule.onNodeWithText("Canonical book ID • GEN").assertIsDisplayed()
         composeRule.waitUntil(10_000L) {
-            composeRule.onAllNodesWithTag("reader_chapter_content").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithTag("reader_canonical_book_identity").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithTag("reader_chapter_content").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_canonical_book_identity").assertIsDisplayed()
+        // This navigation smoke test uses no installed scripture package. The reader
+        // must reach its explicit unavailable state rather than fabricate chapter text.
+        composeRule.waitUntil(10_000L) {
+            composeRule.onAllNodesWithTag("reader_content_unavailable").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("reader_content_unavailable").assertIsDisplayed()
         mark("reader-05-reader-back")
         composeRule.onNodeWithText("←").performClick()
         mark("reader-06-learning-back-to-books")
