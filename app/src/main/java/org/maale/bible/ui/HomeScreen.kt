@@ -21,7 +21,7 @@ fun HomeScreen(onOpenBooks: () -> Unit, modifier: Modifier = Modifier) {
                 Text("Genesis · First complete book", style = MaterialTheme.typography.titleLarge)
                 Text("50 chapters · Verse-by-verse offline reading · Introduction · Lessons · Quizzes")
                 Text("Private notes · Bookmarks · Highlights · Reading progress · Offline search")
-                Button(onClick = onOpenBooks) { Text("Open Genesis and browse books") }
+                Button(onClick = onOpenBooks) { Text("Browse 66 books") }
             }
         }
         Card(Modifier.fillMaxWidth()) {
