@@ -145,13 +145,14 @@ def build_book_package(
     database_bytes = output.stat().st_size
     database_sha = sha256(output)
     source_sha = source_manifest["source"]["archive_sha256"]
+    metadata_map = dict(metadata)
     descriptor = {
         "editionId": source_manifest["source"]["edition_id"],
         "sourceArchiveSha256": source_sha,
         "databaseSha256": database_sha,
         "databaseBytes": str(database_bytes),
         "schemaVersion": SCHEMA_VERSION,
-        "parserVersion": full_report["database"]["database_sha256"] and "0.1.0",
+        "parserVersion": metadata_map["parser_version"],
         "bookCount": "1",
         "chapterCount": str(chapter_count),
         "verseCount": str(verse_count),
