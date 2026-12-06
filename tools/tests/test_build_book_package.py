@@ -89,7 +89,7 @@ class SingleBookPackageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             archive = root / "source.zip"
-            data = b"\\id GEN Genesis\\n\\c 1\\n\\v 1 SYNTHETIC_GENESIS\\n"
+            data = b"\\id GEN Genesis\n\\c 1\n\\v 1 SYNTHETIC_GENESIS\n"
             with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as package:
                 package.writestr("GEN.usfm", data)
             manifest = {
