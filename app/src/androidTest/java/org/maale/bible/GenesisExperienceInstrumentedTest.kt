@@ -4,9 +4,12 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNode
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollTo
 import org.junit.Rule
@@ -29,7 +32,9 @@ class GenesisExperienceInstrumentedTest {
 
         composeRule.onNodeWithText("Introduction").performClick()
         composeRule.onNodeWithText("About Genesis").assertIsDisplayed()
-        composeRule.onNodeWithText("Source and licence").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("genesis-introduction-list")
+            .performScrollToNode(androidx.compose.ui.test.hasText("Source and licence"))
+        composeRule.onNodeWithText("Source and licence").assertIsDisplayed()
         composeRule.onNodeWithText("View CC BY-SA 4.0 licence").assertIsDisplayed()
 
         composeRule.onNodeWithText("Lesson").performClick()
