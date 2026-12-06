@@ -1,6 +1,7 @@
 package org.maale.bible.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -339,7 +340,7 @@ private fun GenesisQuizTab(
             Column(Modifier.padding(16.dp)) {
                 Text(study.question, style = MaterialTheme.typography.titleMedium)
                 study.options.forEachIndexed { index, option ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
+                    Row(Modifier.fillMaxWidth().clickable { selected = index; submitted = false }, horizontalArrangement = Arrangement.Start) {
                         RadioButton(selected = selected == index, onClick = { selected = index; submitted = false })
                         Text(option, modifier = Modifier.padding(top = 12.dp))
                     }
