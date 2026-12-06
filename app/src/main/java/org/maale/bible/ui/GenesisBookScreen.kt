@@ -110,7 +110,7 @@ fun GenesisBookScreen(
             }
             Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.tertiaryContainer) {
                 Text(
-                    learning.bookmarkCount().toString() + " bookmarks",
+                    learning.completedLessonCount().toString() + " / 50 lessons",
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                     style = MaterialTheme.typography.labelMedium,
                 )
@@ -147,7 +147,9 @@ fun GenesisBookScreen(
                 GenesisTab.LESSON -> GenesisLessonTab(
                     study = study,
                     chapter = selectedChapter,
+                    learning = learning,
                     onChapterChange = { selectedChapter = it },
+                    onRefresh = { refresh++ },
                 )
                 GenesisTab.QUIZ -> GenesisQuizTab(
                     study = study,
@@ -306,13 +308,23 @@ private fun GenesisIntroductionTab() {
 private fun GenesisLessonTab(
     study: GenesisChapterStudy?,
     chapter: Int,
+    learning: GenesisLearningStore,
     onChapterChange: (Int) -> Unit,
+    onRefresh: () -> Unit,
 ) {
     if (study == null) return
     LazyColumn(Modifier.fillMaxSize().padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { StudyCard("Chapter " + chapter + " · " + study.title, study.summary) }
         item { StudyCard("Key lesson", study.lesson) }
         item { StudyCard("Reflect and apply", study.reflection) }
+        item {
+            Button(
+                onClick = { learning.markLessonComplete(chapter); onRefresh() },
+                enabled = !learning.isLessonComplete(chapter),
+            ) {
+                Text(if (learning.isLessonComplete(chapter)) "✓ Lesson completed" else "Mark lesson complete")
+            }
+        }
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 OutlinedButton(onClick = { if (chapter > 1) onChapterChange(chapter - 1) }, enabled = chapter > 1) { Text("Previous chapter") }
