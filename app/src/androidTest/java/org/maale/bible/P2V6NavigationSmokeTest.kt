@@ -20,10 +20,10 @@ class P2V6NavigationSmokeTest {
         composeRule.onNodeWithText("Books of the Maale Bible").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Open Genesis").performClick()
         composeRule.onNodeWithText("Genesis").assertIsDisplayed()
-        composeRule.onNodeWithText("Back to books").performClick()
+        composeRule.onNodeWithText("‹ Books").performClick()
         composeRule.onNodeWithText("Books of the Maale Bible").assertIsDisplayed()
         composeRule.onAllNodesWithText("Search")[0].performClick()
-        composeRule.onNodeWithText("Search with purpose.").assertIsDisplayed()
-        composeRule.onNodeWithText("SEARCH CAPABILITIES").assertIsDisplayed()
+        composeRule.onNodeWithText("Search Maale Scripture").assertIsDisplayed()
+        composeRule.onNodeWithText("Search the installed Genesis text offline.").assertIsDisplayed()
     }
 }
