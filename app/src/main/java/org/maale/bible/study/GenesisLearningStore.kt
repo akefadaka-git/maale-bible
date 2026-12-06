@@ -14,7 +14,7 @@ class GenesisLearningStore(context: Context) {
         context.getSharedPreferences("genesis-learning-private-v1", Context.MODE_PRIVATE)
 
     private fun referenceKey(chapter: Int, verseRef: String) =
-        "\$chapter:\$verseRef"
+        "$chapter:$verseRef"
 
     fun isBookmarked(chapter: Int, verseRef: String): Boolean =
         preferences.getStringSet("bookmarks", emptySet()).orEmpty()
@@ -53,10 +53,10 @@ class GenesisLearningStore(context: Context) {
     }
 
     fun note(chapter: Int, verseRef: String): String =
-        preferences.getString("note:\${referenceKey(chapter, verseRef)}", "").orEmpty()
+        preferences.getString("note:${referenceKey(chapter, verseRef)}", "").orEmpty()
 
     fun saveNote(chapter: Int, verseRef: String, text: String) {
-        val key = "note:\${referenceKey(chapter, verseRef)}"
+        val key = "note:${referenceKey(chapter, verseRef)}"
         preferences.edit().apply {
             if (text.isBlank()) remove(key) else putString(key, text.trim())
         }.apply()
@@ -84,11 +84,11 @@ class GenesisLearningStore(context: Context) {
 
     fun saveQuizScore(chapter: Int, score: Int, total: Int) {
         require(score in 0..total && total > 0)
-        preferences.edit().putString("quiz:\$chapter", "\$score/\$total").apply()
+        preferences.edit().putString("quiz:$chapter", "$score/$total").apply()
     }
 
     fun quizScore(chapter: Int): String? =
-        preferences.getString("quiz:\$chapter", null)
+        preferences.getString("quiz:$chapter", null)
 
     fun savedNoteCount(): Int = notes().size
     fun bookmarkCount(): Int =
