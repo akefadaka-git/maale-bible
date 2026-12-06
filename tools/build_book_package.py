@@ -14,7 +14,10 @@ import sqlite3
 import tempfile
 from pathlib import Path
 
-from tools.usfm_content_pipeline import build_from_archive
+try:
+    from tools.usfm_content_pipeline import build_from_archive
+except ModuleNotFoundError:
+    from usfm_content_pipeline import build_from_archive
 
 TOKENIZER = "unicode61 remove_diacritics 0"
 TOKENIZER_QUALIFICATION = "ENGINEERING_BASELINE_NOT_LINGUISTICALLY_QUALIFIED"
