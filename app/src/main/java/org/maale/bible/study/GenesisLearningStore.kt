@@ -82,6 +82,18 @@ class GenesisLearningStore(context: Context) {
     fun completedChapterCount(): Int =
         preferences.getStringSet("read-chapters", emptySet()).orEmpty().size
 
+    fun markLessonComplete(chapter: Int) {
+        val values = preferences.getStringSet("completed-lessons", emptySet()).orEmpty().toMutableSet()
+        values.add(chapter.toString())
+        preferences.edit().putStringSet("completed-lessons", values).apply()
+    }
+
+    fun isLessonComplete(chapter: Int): Boolean =
+        preferences.getStringSet("completed-lessons", emptySet()).orEmpty().contains(chapter.toString())
+
+    fun completedLessonCount(): Int =
+        preferences.getStringSet("completed-lessons", emptySet()).orEmpty().size
+
     fun saveQuizScore(chapter: Int, score: Int, total: Int) {
         require(score in 0..total && total > 0)
         preferences.edit().putString("quiz:$chapter", "$score/$total").apply()
