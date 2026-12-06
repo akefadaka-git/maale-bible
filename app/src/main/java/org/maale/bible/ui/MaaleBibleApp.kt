@@ -19,6 +19,7 @@ private enum class AppDestination(val label: String) {
 fun MaaleBibleApp() {
     var destination by remember { mutableStateOf(AppDestination.HOME) }
     var selectedBookId by remember { mutableStateOf<String?>(null) }
+    var selectedChapter by remember { mutableIntStateOf(1) }
 
     Scaffold(
         bottomBar = {
@@ -38,11 +39,17 @@ fun MaaleBibleApp() {
         }
     ) { padding ->
         val contentModifier = Modifier.padding(padding)
-        if (selectedBookId != null) {
-            ReaderPlaceholderScreen(
+        if (selectedBookId == "GEN") {
+            GenesisBookScreen(
+                onBack = { selectedBookId = null },
+                initialChapter = selectedChapter,
+                modifier = contentModifier,
+            )
+        } else if (selectedBookId != null) {
+            BookReleaseScreen(
                 bookId = selectedBookId.orEmpty(),
                 onBack = { selectedBookId = null },
-                modifier = contentModifier
+                modifier = contentModifier,
             )
         } else {
             when (destination) {
@@ -54,12 +61,32 @@ fun MaaleBibleApp() {
                     onSelectBook = { selectedBookId = it },
                     modifier = contentModifier
                 )
-                AppDestination.SEARCH -> SearchPlaceholderScreen(
-                    onSelectBook = { selectedBookId = it },
-                    modifier = contentModifier
+                AppDestination.SEARCH -> GenesisSearchScreen(
+                    onOpenGenesis = {
+                        selectedChapter = it
+                        selectedBookId = "GEN"
+                    },
+                    modifier = contentModifier,
                 )
                 AppDestination.BIBLES -> BibleDownloadsScreen(modifier = contentModifier)
             }
         }
+    }
+}
+
+@Composable
+private fun BookReleaseScreen(
+    bookId: String,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val book = org.maale.bible.data.catalog.CanonicalBookCatalog.find(bookId)
+    androidx.compose.foundation.layout.Column(
+        modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+    ) {
+        Text(book?.englishName ?: bookId, style = androidx.compose.material3.MaterialTheme.typography.headlineSmall)
+        Text("This book will be integrated after the Genesis release gate passes.")
+        androidx.compose.material3.Button(onClick = onBack) { Text("Back to books") }
     }
 }
