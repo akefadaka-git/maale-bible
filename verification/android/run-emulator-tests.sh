@@ -32,7 +32,8 @@ while [ "${attempt}" -le 3 ]; do
       boot_animation="$(timeout 8s adb shell getprop init.svc.bootanim 2>/dev/null | tr -d '\r' || true)"
       actual_api="$(timeout 8s adb shell getprop ro.build.version.sdk 2>/dev/null | tr -d '\r' || true)"
       if [ "${boot_completed}" = "1" ] && [ "${actual_api}" = "${expected_api}" ]; then
-        if [ -z "${boot_animation}" ] || [ "${boot_animation}" = "stopped" ]; then
+        if { [ -z "${boot_animation}" ] || [ "${boot_animation}" = "stopped" ]; } &&
+          timeout 8s adb shell pm list packages >/dev/null 2>&1; then
           ready=1
           break
         fi
