@@ -9,6 +9,11 @@ on:
       - 'build.gradle.kts'
       - 'settings.gradle.kts'
       - 'gradle.properties'
+      - 'tools/build_book_package.py'
+      - 'tools/usfm_content_pipeline.py'
+      - 'tools/tests/test_build_book_package.py'
+      - 'content/manifests/**'
+      - 'content/canon/**'
       - '.github/workflows/android-ci.yml'
   push:
     branches: [main]
@@ -59,6 +64,42 @@ jobs:
           echo "$SDK_ROOT/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
           "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --version
 
+      - name: Build verified Genesis-only offline package for the debug APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          GENERATED="app/build/generated/genesis-content/content"
+          mkdir -p "$GENERATED"
+          ARCHIVE="$RUNNER_TEMP/mdyeth_usfm.zip"
+          REPORT="$RUNNER_TEMP/genesis-package-report.json"
+          trap 'rm -f "$ARCHIVE"' EXIT
+          curl --fail --location --silent --show-error --retry 3 --retry-all-errors --max-time 120 \
+            "https://ebible.org/Scriptures/mdyeth_usfm.zip" --output "$ARCHIVE"
+          python tools/build_book_package.py \
+            --archive "$ARCHIVE" \
+            --manifest content/manifests/maale-2008-source-manifest.json \
+            --registry content/canon/66-v1/registry.json \
+            --book-id GEN \
+            --output "$GENERATED/genesis.sqlite" \
+            --descriptor "$GENERATED/manifest.properties" \
+            --report "$REPORT"
+          python - "$REPORT" <<'PY'
+          import json, sys
+          report = json.load(open(sys.argv[1], encoding="utf-8"))
+          assert report["status"] == "PASS"
+          assert report["book_id"] == "GEN" and report["book_count"] == 1
+          assert report["chapter_count"] == 50 and report["verse_count"] > 0
+          assert report["fts_count"] == report["verse_count"]
+          assert report["scripture_text_emitted"] is False
+          print("Genesis package PASS: 1 book, 50 chapters, "
+                f"{report['verse_count']} verse records, "
+                f"SHA-256 {report['database_sha256']}")
+          PY
+          test -s "$GENERATED/genesis.sqlite"
+          test -s "$GENERATED/manifest.properties"
+      - name: Run single-book package regression tests
+        run: python -m unittest tools.tests.test_build_book_package -v
+
       - name: Set up Gradle and dependency cache
         uses: gradle/actions/setup-gradle@v4
 
@@ -77,6 +118,15 @@ jobs:
           :app:compileDebugAndroidTestKotlin
           :app:assembleDebug
 
+      - name: Run instrumented Genesis acceptance on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: ./gradlew --no-daemon --stacktrace --max-workers=2 --console=plain :app:connectedDebugAndroidTest
+
       - name: Verify APK output
         shell: bash
         run: |
@@ -85,6 +135,7 @@ jobs:
           test -s "$APK"
           sha256sum "$APK" | tee app/build/outputs/apk/debug/app-debug.apk.sha256
           file "$APK"
+          aapt dump badging "$APK" | grep -E '^package:|^application-label:'
 
       - name: Upload verified debug APK and checksum
         uses: actions/upload-artifact@v4
