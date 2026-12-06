@@ -2,6 +2,8 @@ package org.maale.bible.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -187,12 +189,13 @@ private fun GenesisReaderTab(
                 Text("Next")
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
             (1..50).forEach { number ->
-                if (number == chapter || number % 5 == 0) {
-                    TextButton(onClick = { onChapterChange(number) }) {
-                        Text(number.toString(), color = if (number == chapter) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+                TextButton(onClick = { onChapterChange(number) }) {
+                    Text(number.toString(), color = if (number == chapter) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -269,6 +272,12 @@ private fun GenesisReaderTab(
 private fun GenesisIntroductionTab() {
     val uriHandler = LocalUriHandler.current
     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize().padding(top = 12.dp)) {
+        item {
+            Text(
+                "Editorial study guide · Separate from the Maale scripture translation · Specialist review pending",
+                style = MaterialTheme.typography.labelSmall,
+            )
+        }
         item { StudyCard("About Genesis", GenesisStudyGuide.bookIntroduction) }
         item { StudyCard("Historical context", GenesisStudyGuide.historicalContext) }
         item { StudyCard("Purpose", GenesisStudyGuide.purpose) }
@@ -408,9 +417,14 @@ fun GenesisSearchScreen(
     Column(modifier.fillMaxSize().padding(18.dp)) {
         Text("Search Maale Scripture", style = MaterialTheme.typography.headlineSmall)
         Text("Search the installed Genesis text offline.", style = MaterialTheme.typography.bodySmall)
+        Text(
+            "The current FTS5 tokenizer is an engineering baseline and has not yet been linguistically qualified for Maale.",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         TextField(
             value = query,
-            onValueChange = { query = it },
+            onValueChange = { query = it.take(256) },
             modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
             placeholder = { Text("Enter a word or phrase") },
             singleLine = true,
