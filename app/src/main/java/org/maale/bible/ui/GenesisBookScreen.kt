@@ -322,7 +322,7 @@ private fun GenesisLessonTab(
     onRefresh: () -> Unit,
 ) {
     if (study == null) return
-    LazyColumn(Modifier.fillMaxSize().padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    LazyColumn(Modifier.fillMaxSize().padding(top = 12.dp).testTag("genesis-lesson-list"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { StudyCard("Chapter " + chapter + " · " + study.title, study.summary) }
         item { StudyCard("Key lesson", study.lesson) }
         item { StudyCard("Reflect and apply", study.reflection) }
