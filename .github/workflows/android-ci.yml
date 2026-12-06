@@ -44,7 +44,7 @@ jobs:
   android-build-and-unit-tests:
     name: Android build, host tests, and Genesis device acceptance
     runs-on: ubuntu-24.04
-    timeout-minutes: 55
+    timeout-minutes: 75
     steps:
       - name: Check out source
         uses: actions/checkout@v4
