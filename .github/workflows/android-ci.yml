@@ -136,7 +136,9 @@ jobs:
           arch: x86_64
           profile: pixel_2
           disable-animations: true
-          script: ./gradlew --no-daemon --stacktrace --max-workers=2 --console=plain :app:connectedDebugAndroidTest
+          script: sh verification/android/run-emulator-tests.sh
+        env:
+          ANDROID_EXPECTED_API: '35'
 
       - name: Verify APK output
         shell: bash
