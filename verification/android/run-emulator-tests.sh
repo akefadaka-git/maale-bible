@@ -61,11 +61,33 @@ fi
 echo "Emulator ready: API ${expected_api}; boot_completed=1."
 adb shell getprop ro.build.version.sdk
 adb shell pm path android >/dev/null
-if ./gradlew --no-daemon :app:testDebugUnitTest :app:connectedDebugAndroidTest; then
-  echo "Unit and instrumentation tests passed on API ${expected_api}."
+
+# Pull-request smoke runs intentionally select one test class. Full matrix runs
+# leave ANDROID_TEST_CLASS empty and execute the complete instrumentation suite.
+test_class="${ANDROID_TEST_CLASS:-}"
+if [ -n "${test_class}" ]; then
+  case "${test_class}" in
+    *[!A-Za-z0-9_.]*)
+      echo "::error::Invalid ANDROID_TEST_CLASS value."
+      exit 2
+      ;;
+  esac
+  echo "Running focused instrumentation class: ${test_class}"
+  if ./gradlew --no-daemon :app:testDebugUnitTest "-Pandroid.testInstrumentationRunnerArguments.class=${test_class}" :app:connectedDebugAndroidTest; then
+    echo "Unit tests and ${test_class} passed on API ${expected_api}."
+  else
+    test_rc=$?
+    echo "::error::Focused instrumentation tests failed on API ${expected_api}; collecting diagnostics."
+    diagnostics
+    exit "${test_rc}"
+  fi
 else
-  test_rc=$?
-  echo "::error::Instrumentation tests failed on API ${expected_api}; collecting diagnostics."
-  diagnostics
-  exit "${test_rc}"
+  if ./gradlew --no-daemon :app:testDebugUnitTest :app:connectedDebugAndroidTest; then
+    echo "Unit and full instrumentation tests passed on API ${expected_api}."
+  else
+    test_rc=$?
+    echo "::error::Instrumentation tests failed on API ${expected_api}; collecting diagnostics."
+    diagnostics
+    exit "${test_rc}"
+  fi
 fi
