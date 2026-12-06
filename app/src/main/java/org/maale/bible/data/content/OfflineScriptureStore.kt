@@ -98,6 +98,40 @@ class OfflineScriptureStore private constructor(
         }
     }
 
+    fun chapters(bookId: String): List<Int> {
+        require(bookId.matches(Regex("[A-Z0-9]{3}")))
+        val result = mutableListOf<Int>()
+        connection.prepare(
+            "SELECT DISTINCT chapter FROM verses WHERE book_id = ? ORDER BY chapter"
+        ).use { statement ->
+            statement.bindText(1, bookId)
+            while (statement.step()) result += statement.getLong(0).toInt()
+        }
+        return result
+    }
+
+    fun chapter(bookId: String, chapter: Int): List<ScriptureSearchResult> {
+        require(bookId.matches(Regex("[A-Z0-9]{3}")))
+        require(chapter > 0)
+        val result = mutableListOf<ScriptureSearchResult>()
+        connection.prepare(
+            """SELECT book_id, chapter, verse_ref, display_text
+               FROM verses WHERE book_id = ? AND chapter = ? ORDER BY id""".trimIndent()
+        ).use { statement ->
+            statement.bindText(1, bookId)
+            statement.bindLong(2, chapter.toLong())
+            while (statement.step()) {
+                result += ScriptureSearchResult(
+                    statement.getText(0),
+                    statement.getLong(1).toInt(),
+                    statement.getText(2),
+                    statement.getText(3),
+                )
+            }
+        }
+        return result
+    }
+
     companion object {
         private const val DATABASE_NAME = "content.sqlite"
         private const val DESCRIPTOR_NAME = "manifest.properties"
@@ -112,6 +146,35 @@ class OfflineScriptureStore private constructor(
                 .digest(editionId.toByteArray(Charsets.UTF_8))
                 .joinToString("") { "%02x".format(it.toInt() and 0xff) }
             return File(contentRoot(context), key)
+        }
+
+        fun installBundledGenesis(context: Context): OfflineContentDescriptor {
+            val editionId = "MDYTWF / mdyeth"
+            installedEditions(context).firstOrNull { it.editionId == editionId }?.let { return it }
+            val properties = Properties()
+            context.assets.open("content/manifest.properties").use(properties::load)
+            fun required(key: String) = requireNotNull(properties.getProperty(key)) {
+                "Bundled Genesis descriptor is incomplete"
+            }
+            val descriptor = OfflineContentDescriptor(
+                editionId = required("editionId"),
+                sourceArchiveSha256 = required("sourceArchiveSha256"),
+                databaseSha256 = required("databaseSha256"),
+                databaseBytes = required("databaseBytes").toLong(),
+                schemaVersion = required("schemaVersion"),
+                parserVersion = required("parserVersion"),
+                bookCount = required("bookCount").toInt(),
+                chapterCount = required("chapterCount").toInt(),
+                verseCount = required("verseCount").toInt(),
+                ftsCount = required("ftsCount").toInt(),
+                ftsTokenizer = required("ftsTokenizer"),
+                tokenizerQualification = required("tokenizerQualification"),
+            )
+            require(descriptor.editionId == editionId) { "Unexpected bundled edition" }
+            context.assets.open("content/genesis.sqlite").use { input ->
+                install(context, input, descriptor)
+            }
+            return descriptor
         }
 
         fun installedEditions(context: Context): List<OfflineContentDescriptor> {
