@@ -127,6 +127,10 @@ jobs:
 
       - name: Run instrumented Genesis acceptance on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # The hosted runner exposes no KVM device; Android Emulator otherwise
+          # exits immediately when the action adds -accel off.
+          ANDROID_I_WANT_MY_TCG: 'yes'
         with:
           api-level: 35
           arch: x86_64
