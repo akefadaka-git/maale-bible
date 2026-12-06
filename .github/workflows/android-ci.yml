@@ -15,6 +15,7 @@ on:
       - 'content/manifests/**'
       - 'content/canon/**'
       - 'docs/books/**'
+      - 'verification/android/**'
       - '.github/workflows/android-ci.yml'
   push:
     branches: [main]
