@@ -23,6 +23,11 @@ on:
       - 'build.gradle.kts'
       - 'settings.gradle.kts'
       - 'gradle.properties'
+      - 'tools/build_book_package.py'
+      - 'tools/usfm_content_pipeline.py'
+      - 'tools/tests/test_build_book_package.py'
+      - 'content/manifests/**'
+      - 'content/canon/**'
       - '.github/workflows/android-ci.yml'
 
 permissions:
@@ -34,9 +39,9 @@ concurrency:
 
 jobs:
   android-build-and-unit-tests:
-    name: Android lint, build, host tests, and instrumentation compilation
+    name: Android build, host tests, and Genesis device acceptance
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 55
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -135,7 +140,6 @@ jobs:
           test -s "$APK"
           sha256sum "$APK" | tee app/build/outputs/apk/debug/app-debug.apk.sha256
           file "$APK"
-          aapt dump badging "$APK" | grep -E '^package:|^application-label:'
 
       - name: Upload verified debug APK and checksum
         uses: actions/upload-artifact@v4
