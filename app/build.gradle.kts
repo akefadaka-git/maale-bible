@@ -9,7 +9,7 @@ android {
  buildFeatures { compose=true }
  sourceSets {
   getByName("debug") {
-   assets.srcDir(layout.buildDirectory.dir("generated/genesis-content"))
+   assets.srcDir(file("$buildDir/generated/genesis-content"))
   }
  }
  compileOptions { sourceCompatibility=JavaVersion.VERSION_17; targetCompatibility=JavaVersion.VERSION_17 }
