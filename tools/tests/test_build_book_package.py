@@ -88,10 +88,37 @@ class SingleBookPackageTests(unittest.TestCase):
     def test_unknown_book_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
+            archive = root / "source.zip"
+            data = b"\\id GEN Genesis\\n\\c 1\\n\\v 1 SYNTHETIC_GENESIS\\n"
+            with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as package:
+                package.writestr("GEN.usfm", data)
+            manifest = {
+                "source": {
+                    "edition_id": "synthetic-edition",
+                    "archive_sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
+                    "archive_bytes": archive.stat().st_size,
+                },
+                "structural_validation": {
+                    "chapter_count": 1,
+                    "verse_marker_lines": 1,
+                    "represented_verse_spans_including_ranges": 1,
+                    "verse_range_marker_instances": 0,
+                },
+                "source_files": [{
+                    "path": "GEN.usfm", "book_id": "GEN", "bytes": len(data),
+                    "sha256": hashlib.sha256(data).hexdigest(),
+                }],
+            }
+            manifest_path = root / "manifest.json"
+            registry_path = root / "registry.json"
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            registry_path.write_text(json.dumps({"books": [
+                {"order": 1, "usfm_id": "GEN", "canonical_name": "Genesis"}
+            ]}), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "selected book is not"):
                 build_book_package(
-                    root / "missing.zip", root / "missing.json", root / "missing-registry.json",
-                    "TOB", root / "out.sqlite", root / "manifest.properties"
+                    archive, manifest_path, registry_path, "TOB",
+                    root / "out.sqlite", root / "manifest.properties"
                 )
 
 
