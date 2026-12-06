@@ -42,6 +42,12 @@ class GenesisExperienceInstrumentedTest {
         composeRule.onNodeWithTag("genesis-lesson-list")
             .performScrollToNode(androidx.compose.ui.test.hasText("Mark lesson complete"))
         composeRule.onNodeWithText("Mark lesson complete").performClick()
+        composeRule.waitUntil(10_000) {
+            composeRule.onAllNodesWithText("✓ Lesson completed")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("genesis-lesson-list")
+            .performScrollToNode(androidx.compose.ui.test.hasText("✓ Lesson completed"))
         composeRule.onNodeWithText("✓ Lesson completed").assertIsDisplayed()
 
         composeRule.onNodeWithText("Quiz").performClick()
