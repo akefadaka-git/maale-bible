@@ -36,6 +36,8 @@ class GenesisExperienceInstrumentedTest {
         composeRule.onNodeWithText("Lesson").performClick()
         composeRule.onNodeWithText("Key lesson").assertIsDisplayed()
         composeRule.onNodeWithText("Reflect and apply").assertIsDisplayed()
+        composeRule.onNodeWithText("Mark lesson complete").performClick()
+        composeRule.onNodeWithText("✓ Lesson completed").assertIsDisplayed()
 
         composeRule.onNodeWithText("Quiz").performClick()
         composeRule.onNodeWithText("Chapter knowledge check").assertIsDisplayed()
