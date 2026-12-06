@@ -1,0 +1,61 @@
+package org.maale.bible
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNode
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.waitUntil
+import org.junit.Rule
+import org.junit.Test
+
+class GenesisExperienceInstrumentedTest {
+    @get:Rule
+    val composeRule = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun genesisReaderIntroductionLessonsQuizNotesAndProgressWorkWithVerifiedBookPackage() {
+        composeRule.onNodeWithText("Browse 66 books").performClick()
+        composeRule.onNodeWithContentDescription("Open Genesis").performClick()
+
+        composeRule.waitUntil(30_000) {
+            composeRule.onAllNodesWithText("Chapter 1 of 50").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("Genesis").assertIsDisplayed()
+        composeRule.onNodeWithText("Verse records:", substring = true).assertIsDisplayed()
+
+        composeRule.onNodeWithText("Introduction").performClick()
+        composeRule.onNodeWithText("About Genesis").assertIsDisplayed()
+        composeRule.onNodeWithText("Source and licence").assertIsDisplayed()
+        composeRule.onNodeWithText("View CC BY-SA 4.0 licence").assertIsDisplayed()
+
+        composeRule.onNodeWithText("Lesson").performClick()
+        composeRule.onNodeWithText("Key lesson").assertIsDisplayed()
+        composeRule.onNodeWithText("Reflect and apply").assertIsDisplayed()
+
+        composeRule.onNodeWithText("Quiz").performClick()
+        composeRule.onNodeWithText("Chapter knowledge check").assertIsDisplayed()
+        composeRule.onNodeWithText("Made in God's image").performClick()
+        composeRule.onNodeWithText("Check answer").performClick()
+        composeRule.onNodeWithText("Correct · 1/1").assertIsDisplayed()
+
+        composeRule.onNodeWithText("Read").performClick()
+        composeRule.onAllNodesWithText("☆ Bookmark")[0].performClick()
+        composeRule.onNodeWithText("★ Saved").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Note")[0].performClick()
+        composeRule.onNodeWithText("Private note · 1:1").assertIsDisplayed()
+        composeRule.onNode(hasSetTextAction()).performTextInput("Device test private note")
+        composeRule.onNodeWithText("Save note").performClick()
+
+        composeRule.onNodeWithText("My notes").performClick()
+        composeRule.onNodeWithText("Device test private note").assertIsDisplayed()
+
+        composeRule.onNodeWithText("Read").performClick()
+        composeRule.onNodeWithText("Mark chapter read").performClick()
+        composeRule.onNodeWithText("✓ Chapter completed").assertIsDisplayed()
+    }
+}
