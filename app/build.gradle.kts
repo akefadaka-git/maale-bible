@@ -7,6 +7,11 @@ android {
  namespace="org.maale.bible"; compileSdk=36
  defaultConfig { applicationId="org.maale.bible"; minSdk=26; targetSdk=36; versionCode=1; versionName="0.1.0"; testInstrumentationRunner="androidx.test.runner.AndroidJUnitRunner" }
  buildFeatures { compose=true }
+ sourceSets {
+  getByName("debug") {
+   assets.srcDir(file("$buildDir/generated/genesis-content"))
+  }
+ }
  compileOptions { sourceCompatibility=JavaVersion.VERSION_17; targetCompatibility=JavaVersion.VERSION_17 }
 }
 

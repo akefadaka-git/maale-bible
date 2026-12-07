@@ -14,8 +14,14 @@ diagnostics() {
   done
   echo "--- emulator processes ---"
   pgrep -af 'emulator|qemu' 2>&1 || true
-  echo "--- recent logcat ---"
-  timeout 20s adb logcat -b all -d -t 1500 2>&1 || true
+  echo "--- installed app package ---"
+  timeout 15s adb shell dumpsys package org.maale.bible 2>&1 | grep -E 'versionName|versionCode|codePath|dataDir|firstInstallTime|lastUpdateTime|userId' || true
+  echo "--- app activity state ---"
+  timeout 15s adb shell dumpsys activity activities 2>&1 | grep -E 'mResumedActivity|topResumedActivity|org.maale.bible' | tail -40 || true
+  echo "--- private offline-content files ---"
+  timeout 15s adb shell run-as org.maale.bible sh -c 'ls -laR files/offline-content 2>&1' || true
+  echo "--- recent app/runtime logcat ---"
+  timeout 20s adb logcat -b all -d -t 3000 2>&1 | grep -E 'org.maale.bible|AndroidRuntime|FATAL EXCEPTION|SQLite|sqlite|Genesis|genesis|ActivityTaskManager' | tail -500 || true
   echo "::endgroup::"
 }
 
@@ -32,7 +38,8 @@ while [ "${attempt}" -le 3 ]; do
       boot_animation="$(timeout 8s adb shell getprop init.svc.bootanim 2>/dev/null | tr -d '\r' || true)"
       actual_api="$(timeout 8s adb shell getprop ro.build.version.sdk 2>/dev/null | tr -d '\r' || true)"
       if [ "${boot_completed}" = "1" ] && [ "${actual_api}" = "${expected_api}" ]; then
-        if [ -z "${boot_animation}" ] || [ "${boot_animation}" = "stopped" ]; then
+        if { [ -z "${boot_animation}" ] || [ "${boot_animation}" = "stopped" ]; } &&
+          timeout 8s adb shell pm list packages >/dev/null 2>&1; then
           ready=1
           break
         fi
@@ -61,11 +68,33 @@ fi
 echo "Emulator ready: API ${expected_api}; boot_completed=1."
 adb shell getprop ro.build.version.sdk
 adb shell pm path android >/dev/null
-if ./gradlew --no-daemon :app:testDebugUnitTest :app:connectedDebugAndroidTest; then
-  echo "Unit and instrumentation tests passed on API ${expected_api}."
+
+# Pull-request smoke runs intentionally select one test class. Full matrix runs
+# leave ANDROID_TEST_CLASS empty and execute the complete instrumentation suite.
+test_class="${ANDROID_TEST_CLASS:-}"
+if [ -n "${test_class}" ]; then
+  case "${test_class}" in
+    *[!A-Za-z0-9_.]*)
+      echo "::error::Invalid ANDROID_TEST_CLASS value."
+      exit 2
+      ;;
+  esac
+  echo "Running focused instrumentation class: ${test_class}"
+  if ./gradlew --no-daemon :app:testDebugUnitTest "-Pandroid.testInstrumentationRunnerArguments.class=${test_class}" :app:connectedDebugAndroidTest; then
+    echo "Unit tests and ${test_class} passed on API ${expected_api}."
+  else
+    test_rc=$?
+    echo "::error::Focused instrumentation tests failed on API ${expected_api}; collecting diagnostics."
+    diagnostics
+    exit "${test_rc}"
+  fi
 else
-  test_rc=$?
-  echo "::error::Instrumentation tests failed on API ${expected_api}; collecting diagnostics."
-  diagnostics
-  exit "${test_rc}"
+  if ./gradlew --no-daemon :app:testDebugUnitTest :app:connectedDebugAndroidTest; then
+    echo "Unit and full instrumentation tests passed on API ${expected_api}."
+  else
+    test_rc=$?
+    echo "::error::Instrumentation tests failed on API ${expected_api}; collecting diagnostics."
+    diagnostics
+    exit "${test_rc}"
+  fi
 fi
