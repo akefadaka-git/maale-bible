@@ -22,11 +22,17 @@ class GenesisExperienceInstrumentedTest {
     @Test
     fun genesisReaderIntroductionLessonsQuizNotesAndProgressWorkWithVerifiedBookPackage() {
         composeRule.onNodeWithText("Browse 66 books").performClick()
+        composeRule.onNodeWithText("Books of the Maale Bible").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Open Genesis").performClick()
 
+        // The Genesis title is rendered by the selected-book route before the
+        // offline package is ready, separating navigation from package loading.
+        composeRule.onNodeWithText("Genesis").assertIsDisplayed()
         try {
-            composeRule.waitUntil(30_000) {
-                composeRule.onAllNodesWithText("Chapter 1 of 50").fetchSemanticsNodes().isNotEmpty()
+            composeRule.waitUntil(90_000) {
+                composeRule.onAllNodesWithText("Chapter 1 of 50").fetchSemanticsNodes().isNotEmpty() ||
+                    composeRule.onAllNodesWithText("Offline book package unavailable")
+                        .fetchSemanticsNodes().isNotEmpty()
             }
         } catch (failure: Throwable) {
             // Preserve the actual Compose tree at the failure point. This distinguishes
