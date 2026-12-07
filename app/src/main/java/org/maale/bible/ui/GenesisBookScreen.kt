@@ -76,8 +76,14 @@ fun GenesisBookScreen(
                     ?: error("Genesis offline content was not installed")
             }
         }
-        result.onSuccess { store = it }.onFailure {
-            loadError = "Genesis content could not be loaded. The test build must contain the verified Genesis package."
+        // Compose state must only be published from Android's main dispatcher.
+        // Keep this explicit even though LaunchedEffect normally resumes on its
+        // composition context: instrumented test dispatchers can resume continuations
+        // on a worker thread after the IO-bound package verification completes.
+        withContext(Dispatchers.Main.immediate) {
+            result.onSuccess { store = it }.onFailure {
+                loadError = "Genesis content could not be loaded. The test build must contain the verified Genesis package."
+            }
         }
     }
     DisposableEffect(store) {
