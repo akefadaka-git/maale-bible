@@ -133,6 +133,7 @@ jobs:
           # exits immediately when the action adds -accel off.
           ANDROID_I_WANT_MY_TCG: 'yes'
           ANDROID_EXPECTED_API: '35'
+          ANDROID_TEST_CLASS: 'org.maale.bible.GenesisExperienceInstrumentedTest'
         with:
           api-level: 35
           arch: x86_64
