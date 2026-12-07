@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.performScrollTo
 import org.junit.Rule
 import org.junit.Test
@@ -23,8 +24,17 @@ class GenesisExperienceInstrumentedTest {
         composeRule.onNodeWithText("Browse 66 books").performClick()
         composeRule.onNodeWithContentDescription("Open Genesis").performClick()
 
-        composeRule.waitUntil(30_000) {
-            composeRule.onAllNodesWithText("Chapter 1 of 50").fetchSemanticsNodes().isNotEmpty()
+        try {
+            composeRule.waitUntil(30_000) {
+                composeRule.onAllNodesWithText("Chapter 1 of 50").fetchSemanticsNodes().isNotEmpty()
+            }
+        } catch (failure: Throwable) {
+            // Preserve the actual Compose tree at the failure point. This distinguishes
+            // a still-loading screen from the explicit package-load error state.
+            println("GENESIS_LOAD_TIMEOUT_COMPOSE_TREE_BEGIN")
+            println(composeRule.onRoot(useUnmergedTree = true).printToString())
+            println("GENESIS_LOAD_TIMEOUT_COMPOSE_TREE_END")
+            throw failure
         }
         composeRule.onNodeWithText("Genesis").assertIsDisplayed()
         composeRule.onNodeWithText("Verse records:", substring = true).assertIsDisplayed()
