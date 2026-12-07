@@ -14,8 +14,14 @@ diagnostics() {
   done
   echo "--- emulator processes ---"
   pgrep -af 'emulator|qemu' 2>&1 || true
-  echo "--- recent logcat ---"
-  timeout 20s adb logcat -b all -d -t 1500 2>&1 || true
+  echo "--- installed app package ---"
+  timeout 15s adb shell dumpsys package org.maale.bible 2>&1 | grep -E 'versionName|versionCode|codePath|dataDir|firstInstallTime|lastUpdateTime|userId' || true
+  echo "--- app activity state ---"
+  timeout 15s adb shell dumpsys activity activities 2>&1 | grep -E 'mResumedActivity|topResumedActivity|org.maale.bible' | tail -40 || true
+  echo "--- private offline-content files ---"
+  timeout 15s adb shell run-as org.maale.bible sh -c 'ls -laR files/offline-content 2>&1' || true
+  echo "--- recent app/runtime logcat ---"
+  timeout 20s adb logcat -b all -d -t 3000 2>&1 | grep -E 'org.maale.bible|AndroidRuntime|FATAL EXCEPTION|SQLite|sqlite|Genesis|genesis|ActivityTaskManager' | tail -500 || true
   echo "::endgroup::"
 }
 
