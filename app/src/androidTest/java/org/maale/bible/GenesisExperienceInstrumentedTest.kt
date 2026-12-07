@@ -2,6 +2,7 @@ package org.maale.bible
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -68,9 +69,17 @@ class GenesisExperienceInstrumentedTest {
         composeRule.onNodeWithText("✓ Lesson completed").assertIsDisplayed()
 
         composeRule.onNodeWithText("Quiz").performClick()
+        composeRule.onNodeWithTag("genesis-quiz-list")
+            .performScrollToNode(androidx.compose.ui.test.hasText("Chapter knowledge check"))
         composeRule.onNodeWithText("Chapter knowledge check").assertIsDisplayed()
         composeRule.onNodeWithText("Made in God's image").performClick()
-        composeRule.onNodeWithText("Check answer").performClick()
+        composeRule.onNodeWithTag("genesis-quiz-submit").performScrollTo()
+        composeRule.onNodeWithTag("genesis-quiz-submit").performClick()
+        composeRule.waitUntil(10_000) {
+            composeRule.onAllNodesWithText("Correct · 1/1").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("genesis-quiz-list")
+            .performScrollToNode(hasTestTag("genesis-quiz-result"))
         composeRule.onNodeWithText("Correct · 1/1").assertIsDisplayed()
 
         composeRule.onNodeWithText("Read").performClick()
