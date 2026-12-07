@@ -1,5 +1,7 @@
 package org.maale.bible.ui
 
+import android.os.SystemClock
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -50,6 +52,8 @@ import org.maale.bible.study.GenesisChapterStudy
 import org.maale.bible.study.GenesisLearningStore
 import org.maale.bible.study.GenesisStudyGuide
 
+private const val GENESIS_CONTENT_LOAD_TAG = "GenesisContentLoad"
+
 private enum class GenesisTab(val label: String) {
     READ("Read"), INTRO("Introduction"), LESSON("Lesson"), QUIZ("Quiz"), NOTES("My notes")
 }
@@ -69,11 +73,35 @@ fun GenesisBookScreen(
     var refresh by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(context) {
+        val loadStartedAt = SystemClock.elapsedRealtime()
+        Log.i(GENESIS_CONTENT_LOAD_TAG, "Genesis screen entered; starting bundled package install/open")
         val result = withContext(Dispatchers.IO) {
             runCatching {
-                OfflineScriptureStore.installBundledGenesis(context)
-                OfflineScriptureStore.openInstalled(context, "MDYTWF / mdyeth")
+                val installStartedAt = SystemClock.elapsedRealtime()
+                val descriptor = OfflineScriptureStore.installBundledGenesis(context)
+                Log.i(
+                    GENESIS_CONTENT_LOAD_TAG,
+                    "Bundled package install/verification completed in " +
+                        (SystemClock.elapsedRealtime() - installStartedAt) +
+                        "ms; edition=${descriptor.editionId}; bytes=${descriptor.databaseBytes}; " +
+                        "chapters=${descriptor.chapterCount}; verses=${descriptor.verseCount}",
+                )
+                val openStartedAt = SystemClock.elapsedRealtime()
+                val opened = OfflineScriptureStore.openInstalled(context, "MDYTWF / mdyeth")
                     ?: error("Genesis offline content was not installed")
+                Log.i(
+                    GENESIS_CONTENT_LOAD_TAG,
+                    "Installed package open/database validation completed in " +
+                        (SystemClock.elapsedRealtime() - openStartedAt) + "ms",
+                )
+                opened
+            }.onFailure { failure ->
+                Log.e(
+                    GENESIS_CONTENT_LOAD_TAG,
+                    "Genesis package install/open failed after " +
+                        (SystemClock.elapsedRealtime() - loadStartedAt) + "ms",
+                    failure,
+                )
             }
         }
         // Compose state must only be published from Android's main dispatcher.
@@ -81,7 +109,14 @@ fun GenesisBookScreen(
         // composition context: instrumented test dispatchers can resume continuations
         // on a worker thread after the IO-bound package verification completes.
         withContext(Dispatchers.Main.immediate) {
-            result.onSuccess { store = it }.onFailure {
+            result.onSuccess {
+                Log.i(
+                    GENESIS_CONTENT_LOAD_TAG,
+                    "Genesis store published to UI after " +
+                        (SystemClock.elapsedRealtime() - loadStartedAt) + "ms",
+                )
+                store = it
+            }.onFailure {
                 loadError = "Genesis content could not be loaded. The test build must contain the verified Genesis package."
             }
         }
