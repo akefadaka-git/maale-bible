@@ -328,16 +328,23 @@ private fun GenesisLessonTab(
     onRefresh: () -> Unit,
 ) {
     if (study == null) return
+    var isCompleted by remember(chapter, learning) {
+        mutableStateOf(learning.isLessonComplete(chapter))
+    }
     LazyColumn(Modifier.fillMaxSize().padding(top = 12.dp).testTag("genesis-lesson-list"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { StudyCard("Chapter " + chapter + " · " + study.title, study.summary) }
         item { StudyCard("Key lesson", study.lesson) }
         item { StudyCard("Reflect and apply", study.reflection) }
         item {
             Button(
-                onClick = { learning.markLessonComplete(chapter); onRefresh() },
-                enabled = !learning.isLessonComplete(chapter),
+                onClick = {
+                    learning.markLessonComplete(chapter)
+                    isCompleted = learning.isLessonComplete(chapter)
+                    onRefresh()
+                },
+                enabled = !isCompleted,
             ) {
-                Text(if (learning.isLessonComplete(chapter)) "✓ Lesson completed" else "Mark lesson complete")
+                Text(if (isCompleted) "✓ Lesson completed" else "Mark lesson complete")
             }
         }
         item {
