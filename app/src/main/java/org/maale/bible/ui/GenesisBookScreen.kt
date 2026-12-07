@@ -402,30 +402,52 @@ private fun GenesisQuizTab(
     if (study == null) return
     var selected by remember(chapter) { mutableIntStateOf(-1) }
     var submitted by remember(chapter) { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Chapter knowledge check", style = MaterialTheme.typography.titleLarge)
-        Text("Question 1 of 1 · Previous score: " + (learning.quizScore(chapter) ?: "Not attempted"))
-        Card {
-            Column(Modifier.padding(16.dp)) {
-                Text(study.question, style = MaterialTheme.typography.titleMedium)
-                study.options.forEachIndexed { index, option ->
-                    Row(Modifier.fillMaxWidth().clickable { selected = index; submitted = false }, horizontalArrangement = Arrangement.Start) {
-                        RadioButton(selected = selected == index, onClick = { selected = index; submitted = false })
-                        Text(option, modifier = Modifier.padding(top = 12.dp))
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().padding(top = 14.dp).testTag("genesis-quiz-list"),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        item {
+            Text("Chapter knowledge check", style = MaterialTheme.typography.titleLarge)
+        }
+        item {
+            Text("Question 1 of 1 · Previous score: " + (learning.quizScore(chapter) ?: "Not attempted"))
+        }
+        item {
+            Card {
+                Column(Modifier.padding(16.dp)) {
+                    Text(study.question, style = MaterialTheme.typography.titleMedium)
+                    study.options.forEachIndexed { index, option ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable { selected = index; submitted = false },
+                            horizontalArrangement = Arrangement.Start,
+                        ) {
+                            RadioButton(selected = selected == index, onClick = { selected = index; submitted = false })
+                            Text(option, modifier = Modifier.padding(top = 12.dp))
+                        }
                     }
                 }
             }
         }
-        Button(onClick = {
-            if (selected >= 0) {
-                submitted = true
-                learning.saveQuizScore(chapter, if (selected == study.correctIndex) 1 else 0, 1)
-                onRefresh()
-            }
-        }, enabled = selected >= 0) { Text("Check answer") }
+        item {
+            Button(
+                onClick = {
+                    if (selected >= 0) {
+                        submitted = true
+                        learning.saveQuizScore(chapter, if (selected == study.correctIndex) 1 else 0, 1)
+                        onRefresh()
+                    }
+                },
+                enabled = selected >= 0,
+                modifier = Modifier.testTag("genesis-quiz-submit"),
+            ) { Text("Check answer") }
+        }
         if (submitted) {
-            val correct = selected == study.correctIndex
-            StudyCard(if (correct) "Correct · 1/1" else "Not quite · 0/1", study.explanation)
+            item {
+                val correct = selected == study.correctIndex
+                Column(Modifier.testTag("genesis-quiz-result")) {
+                    StudyCard(if (correct) "Correct · 1/1" else "Not quite · 0/1", study.explanation)
+                }
+            }
         }
     }
 }
