@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regression tests for bounded retries of transient Gradle repository failures."""
+"""Regression tests for bounded Gradle retries and repository fallback."""
 from __future__ import annotations
 
 import os
@@ -8,6 +8,7 @@ import tempfile
 from pathlib import Path
 
 SCRIPT = Path(__file__).with_name("gradle-retry.sh").resolve()
+SETTINGS = SCRIPT.parents[2] / "settings.gradle.kts"
 
 GRADLEW_STUB = r"""#!/bin/sh
 count=0
@@ -30,6 +31,28 @@ case "$TEST_SCENARIO:$count" in
 esac
 exit 99
 """
+
+
+def verify_maven_central_fallback() -> None:
+    settings = SETTINGS.read_text(encoding="utf-8")
+    if 'url = uri("https://repo1.maven.org/maven2")' not in settings:
+        raise AssertionError("Maven Central fallback endpoint is missing.")
+
+    plugin_block = settings.split("pluginManagement {", 1)[1].split(
+        "dependencyResolutionManagement", 1
+    )[0]
+    dependency_block = settings.split("dependencyResolutionManagement {", 1)[1]
+
+    for name, block in (
+        ("pluginManagement", plugin_block),
+        ("dependencyResolutionManagement", dependency_block),
+    ):
+        mirror = block.find('name = "MavenCentralFallback"')
+        central = block.find("mavenCentral()")
+        if mirror < 0 or central < 0 or mirror > central:
+            raise AssertionError(
+                f"{name} must try MavenCentralFallback before mavenCentral()."
+            )
 
 
 def run_case(scenario: str, expected_rc: int, expected_attempts: int) -> None:
@@ -64,10 +87,14 @@ def run_case(scenario: str, expected_rc: int, expected_attempts: int) -> None:
 
 
 def main() -> None:
+    verify_maven_central_fallback()
     run_case("rate-limit", 0, 3)
     run_case("rate-limit-always", 1, 3)
     run_case("compile", 7, 1)
-    print("PASS: HTTP 429 retries are bounded; deterministic compilation failures are not retried.")
+    print(
+        "PASS: Maven Central fallback ordering is present; HTTP 429 retries are "
+        "bounded; deterministic compilation failures are not retried."
+    )
 
 
 if __name__ == "__main__":
