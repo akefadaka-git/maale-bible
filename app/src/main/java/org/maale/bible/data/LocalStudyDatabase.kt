@@ -5,6 +5,19 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import java.io.File
 
+/**
+ * A device-local study journal entry. Journal notes are intentionally independent
+ * of canonical passage references so private reflections can be saved before a
+ * verified edition or passage mapping is available.
+ */
+data class StudyNote(
+    val id: String,
+    val canonicalId: String?,
+    val body: String,
+    val createdAt: Long,
+    val updatedAt: Long,
+)
+
 private fun SQLiteConnection.execute(sql: String) {
     prepare(sql).use { it.step() }
 }
@@ -57,7 +70,64 @@ class LocalStudyDatabase private constructor(
         }
     }
 
-    fun noteCount(): Long = scalarLong("SELECT count(*) FROM study_notes")
+    /** Insert a private journal entry without requiring a scripture passage reference. */
+    fun addJournalNote(id: String, body: String, createdAt: Long) {
+        require(id.isNotBlank() && body.isNotBlank() && createdAt >= 0)
+        connection.prepare(
+            "INSERT INTO journal_notes(id, body, created_at, updated_at) VALUES(?,?,?,?)"
+        ).use {
+            it.bindText(1, id)
+            it.bindText(2, body)
+            it.bindLong(3, createdAt)
+            it.bindLong(4, createdAt)
+            it.step()
+        }
+    }
+
+    fun journalNotes(): List<StudyNote> {
+        val notes = mutableListOf<StudyNote>()
+        connection.prepare(
+            "SELECT id, body, created_at, updated_at FROM journal_notes " +
+                "ORDER BY updated_at DESC, created_at DESC, id ASC"
+        ).use { statement ->
+            while (statement.step()) {
+                notes += StudyNote(
+                    id = statement.getText(0),
+                    canonicalId = null,
+                    body = statement.getText(1),
+                    createdAt = statement.getLong(2),
+                    updatedAt = statement.getLong(3),
+                )
+            }
+        }
+        return notes
+    }
+
+    fun updateJournalNote(id: String, body: String, updatedAt: Long): Boolean {
+        require(id.isNotBlank() && body.isNotBlank() && updatedAt >= 0)
+        connection.prepare(
+            "UPDATE journal_notes SET body=?, updated_at=MAX(created_at, ?) WHERE id=?"
+        ).use {
+            it.bindText(1, body)
+            it.bindLong(2, updatedAt)
+            it.bindText(3, id)
+            it.step()
+        }
+        return scalarLong("SELECT changes()") == 1L
+    }
+
+    fun deleteJournalNote(id: String): Boolean {
+        require(id.isNotBlank())
+        connection.prepare("DELETE FROM journal_notes WHERE id=?").use {
+            it.bindText(1, id)
+            it.step()
+        }
+        return scalarLong("SELECT changes()") == 1L
+    }
+
+    fun noteCount(): Long = scalarLong(
+        "SELECT (SELECT count(*) FROM study_notes) + (SELECT count(*) FROM journal_notes)"
+    )
     fun mappingCount(): Long = scalarLong("SELECT count(*) FROM edition_passage_map")
     fun userVersion(): Long = scalarLong("PRAGMA user_version")
     fun canonicalBookCount(): Long = scalarLong(
@@ -95,7 +165,7 @@ class LocalStudyDatabase private constructor(
         connection.prepare(sql).use { it.step(); it.getLong(0) }
 
     companion object {
-        const val SCHEMA_VERSION = 3
+        const val SCHEMA_VERSION = 4
 
         fun open(context: Context, name: String = "maale-study.db"): LocalStudyDatabase {
             val file = context.getDatabasePath(name)
@@ -113,12 +183,18 @@ class LocalStudyDatabase private constructor(
                     createV1(connection)
                     migrateV1ToV2(connection)
                     migrateV2ToV3(connection)
+                    migrateV3ToV4(connection)
                 }
                 1L -> {
                     migrateV1ToV2(connection)
                     migrateV2ToV3(connection)
+                    migrateV3ToV4(connection)
                 }
-                2L -> migrateV2ToV3(connection)
+                2L -> {
+                    migrateV2ToV3(connection)
+                    migrateV3ToV4(connection)
+                }
+                3L -> migrateV3ToV4(connection)
                 SCHEMA_VERSION.toLong() -> Unit
                 else -> {
                     connection.close()
@@ -353,6 +429,28 @@ class LocalStudyDatabase private constructor(
                     WHEN (SELECT review_status FROM passage_mapping WHERE mapping_id=OLD.mapping_id) != 'UNREVIEWED'
                     BEGIN SELECT RAISE(ABORT,'reviewed mapping targets are immutable'); END""")
                 db.execute("PRAGMA user_version = 3")
+                db.execute("COMMIT")
+            } catch (t: Throwable) {
+                db.execute("ROLLBACK")
+                throw t
+            }
+        }
+
+        /** Add a passage-independent, on-device journal without rewriting legacy notes. */
+        private fun migrateV3ToV4(db: SQLiteConnection) {
+            db.execute("BEGIN IMMEDIATE")
+            try {
+                db.execute("""CREATE TABLE journal_notes(
+                    id TEXT PRIMARY KEY NOT NULL,
+                    body TEXT NOT NULL CHECK(length(body) > 0),
+                    created_at INTEGER NOT NULL CHECK(created_at >= 0),
+                    updated_at INTEGER NOT NULL CHECK(updated_at >= created_at)
+                )""")
+                db.execute(
+                    "CREATE INDEX index_journal_notes_updated " +
+                        "ON journal_notes(updated_at DESC, created_at DESC)"
+                )
+                db.execute("PRAGMA user_version = 4")
                 db.execute("COMMIT")
             } catch (t: Throwable) {
                 db.execute("ROLLBACK")

@@ -9,6 +9,9 @@ on:
       - 'build.gradle.kts'
       - 'settings.gradle.kts'
       - 'gradle.properties'
+      - 'verification/android/**'
+      - 'tools/**'
+      - 'content/manifests/**'
       - '.github/workflows/android-ci.yml'
   push:
     branches: [main]
@@ -18,6 +21,9 @@ on:
       - 'build.gradle.kts'
       - 'settings.gradle.kts'
       - 'gradle.properties'
+      - 'verification/android/**'
+      - 'tools/**'
+      - 'content/manifests/**'
       - '.github/workflows/android-ci.yml'
 
 permissions:
@@ -31,7 +37,7 @@ jobs:
   android-build-and-unit-tests:
     name: Android lint, build, host tests, and instrumentation compilation
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 40
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -41,6 +47,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
 
       - name: Validate runner-provisioned Android SDK
         shell: bash
@@ -62,31 +73,41 @@ jobs:
       - name: Set up Gradle and dependency cache
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Verify Gradle wrapper
-        run: ./gradlew --version
+      - name: Validate bounded Gradle retry policy
+        run: python verification/android/test_gradle_retry.py
 
-      - name: Run Android lint, host unit tests, compile instrumentation tests, and assemble debug APK
+      - name: Validate emulator runner shell syntax
+        run: |
+          sh -n verification/android/run-emulator-tests.sh
+          sh -n verification/android/gradle-retry.sh
+
+      - name: Run Android lint, host unit tests, compile instrumentation tests, and assemble a content-safe debug APK
         run: >-
-          ./gradlew
+          sh verification/android/gradle-retry.sh
           --no-daemon
           --stacktrace
           --max-workers=2
           --console=plain
+          -PexcludeDraftLearningContent=true
           :app:lintDebug
           :app:testDebugUnitTest
           :app:compileDebugAndroidTestKotlin
           :app:assembleDebug
 
-      - name: Verify APK output
+      - name: Verify APK excludes draft learning and private scripture assets
         shell: bash
         run: |
           set -euo pipefail
           APK="app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
+          if unzip -l "$APK" | grep -Eq 'assets/content/(books|packages)/'; then
+            echo "::error::Refusing to upload an APK containing draft learning or private scripture assets."
+            exit 1
+          fi
           sha256sum "$APK" | tee app/build/outputs/apk/debug/app-debug.apk.sha256
           file "$APK"
 
-      - name: Upload verified debug APK and checksum
+      - name: Upload content-safe debug APK and checksum
         uses: actions/upload-artifact@v4
         with:
           name: maale-bible-debug-apk-${{ github.sha }}
