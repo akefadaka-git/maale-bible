@@ -11,7 +11,7 @@ on:
       - 'gradle.properties'
       - '.github/workflows/android-ci.yml'
   push:
-    branches: [main]
+    branches: [main, work/reader-adapter-synthetic-2026-12-28]
     paths:
       - 'app/**'
       - 'gradle/**'
