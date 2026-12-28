@@ -11,6 +11,7 @@ import org.junit.runner.RunWith
 import org.maale.bible.data.catalog.CanonicalBookCatalog
 import org.maale.bible.data.content.OfflineContentDescriptor
 import org.maale.bible.data.content.OfflineScriptureStore
+import org.maale.bible.data.content.OfflineScriptureReaderRepository
 import java.io.File
 import java.io.FileInputStream
 import java.security.MessageDigest
@@ -58,8 +59,46 @@ class OfflineScriptureStoreInstrumentedTest {
             assertEquals("1", chapter.single().verseRef)
             assertEquals("SYNTHETIC_ALPHA_BETA", chapter.single().text)
             assertTrue(store.chapter("GEN", 2).isEmpty())
+            val repository = OfflineScriptureReaderRepository(store)
+            assertEquals(listOf(1), repository.availableChapters("GEN"))
+            val loaded = requireNotNull(repository.loadChapter("GEN", 1))
+            assertEquals("GEN", loaded.bookId)
+            assertEquals(1, loaded.number)
+            assertEquals("1", loaded.verses.single().reference)
+            assertEquals("SYNTHETIC_ALPHA_BETA", loaded.verses.single().text)
+            assertNull(repository.loadChapter("GEN", 2))
         } finally {
             store.close()
+            source.delete()
+            clearInstalled(context)
+        }
+    }
+
+    @Test
+    fun readerRepositoryRejectsInvalidNavigationAndPreservesEmptyState() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        clearInstalled(context)
+        val (source, descriptor) = createSyntheticDatabase(context)
+        OfflineScriptureStore.install(context, FileInputStream(source), descriptor)
+        val repository = OfflineScriptureReaderRepository(
+            requireNotNull(OfflineScriptureStore.openInstalled(context))
+        )
+        try {
+            assertNull(repository.loadChapter("EXO", 1))
+            try {
+                repository.availableChapters("gen")
+                fail("Expected invalid book ID to be rejected")
+            } catch (_: IllegalArgumentException) {
+                // Expected: canonical USFM IDs are uppercase three-character IDs.
+            }
+            try {
+                repository.loadChapter("GEN", 0)
+                fail("Expected non-positive chapter number to be rejected")
+            } catch (_: IllegalArgumentException) {
+                // Expected: chapter numbers are one-based.
+            }
+        } finally {
+            repository.close()
             source.delete()
             clearInstalled(context)
         }
