@@ -98,6 +98,40 @@ class OfflineScriptureStore private constructor(
         }
     }
 
+    fun chapters(bookId: String): List<Int> {
+        require(bookId.matches(Regex("[A-Z0-9]{3}")))
+        val result = mutableListOf<Int>()
+        connection.prepare(
+            "SELECT DISTINCT chapter FROM verses WHERE book_id = ? ORDER BY chapter"
+        ).use { statement ->
+            statement.bindText(1, bookId)
+            while (statement.step()) result += statement.getLong(0).toInt()
+        }
+        return result
+    }
+
+    fun chapter(bookId: String, chapter: Int): List<ScriptureSearchResult> {
+        require(bookId.matches(Regex("[A-Z0-9]{3}")))
+        require(chapter > 0)
+        val result = mutableListOf<ScriptureSearchResult>()
+        connection.prepare(
+            """SELECT book_id, chapter, verse_ref, display_text
+               FROM verses WHERE book_id = ? AND chapter = ? ORDER BY id""".trimIndent()
+        ).use { statement ->
+            statement.bindText(1, bookId)
+            statement.bindLong(2, chapter.toLong())
+            while (statement.step()) {
+                result += ScriptureSearchResult(
+                    bookId = statement.getText(0),
+                    chapter = statement.getLong(1).toInt(),
+                    verseRef = statement.getText(2),
+                    text = statement.getText(3),
+                )
+            }
+        }
+        return result
+    }
+
     companion object {
         private const val DATABASE_NAME = "content.sqlite"
         private const val DESCRIPTOR_NAME = "manifest.properties"
