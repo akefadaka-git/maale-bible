@@ -44,6 +44,28 @@ class OfflineScriptureStoreInstrumentedTest {
     }
 
     @Test
+    fun readsSyntheticChapterInStableVerseOrderAndHandlesMissingChapters() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        clearInstalled(context)
+        val (source, descriptor) = createSyntheticDatabase(context)
+        OfflineScriptureStore.install(context, FileInputStream(source), descriptor)
+        val store = requireNotNull(OfflineScriptureStore.openInstalled(context))
+        try {
+            assertEquals(listOf(1), store.chapters("GEN"))
+            assertTrue(store.chapters("EXO").isEmpty())
+            val chapter = store.chapter("GEN", 1)
+            assertEquals(1, chapter.size)
+            assertEquals("1", chapter.single().verseRef)
+            assertEquals("SYNTHETIC_ALPHA_BETA", chapter.single().text)
+            assertTrue(store.chapter("GEN", 2).isEmpty())
+        } finally {
+            store.close()
+            source.delete()
+            clearInstalled(context)
+        }
+    }
+
+    @Test
     fun installsAndKeepsMultipleEditionsIsolated() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         clearInstalled(context)
