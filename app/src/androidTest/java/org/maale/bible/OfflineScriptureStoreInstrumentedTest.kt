@@ -55,17 +55,17 @@ class OfflineScriptureStoreInstrumentedTest {
             assertEquals(listOf(1), store.chapters("GEN"))
             assertTrue(store.chapters("EXO").isEmpty())
             val chapter = store.chapter("GEN", 1)
-            assertEquals(1, chapter.size)
-            assertEquals("1", chapter.single().verseRef)
-            assertEquals("SYNTHETIC_ALPHA_BETA", chapter.single().text)
+            assertEquals(listOf("1", "2"), chapter.map { it.verseRef })
+            assertEquals(listOf("SYNTHETIC_ALPHA_BETA", "SYNTHETIC_GAMMA"), chapter.map { it.text })
             assertTrue(store.chapter("GEN", 2).isEmpty())
             val repository = OfflineScriptureReaderRepository(store)
             assertEquals(listOf(1), repository.availableChapters("GEN"))
             val loaded = requireNotNull(repository.loadChapter("GEN", 1))
             assertEquals("GEN", loaded.bookId)
             assertEquals(1, loaded.number)
-            assertEquals("1", loaded.verses.single().reference)
-            assertEquals("SYNTHETIC_ALPHA_BETA", loaded.verses.single().text)
+            assertEquals(listOf("1", "2"), loaded.verses.map { it.reference })
+            assertEquals("SYNTHETIC_ALPHA_BETA", loaded.verses.first().text)
+            assertEquals("SYNTHETIC_GAMMA", loaded.verses.last().text)
             assertNull(repository.loadChapter("GEN", 2))
         } finally {
             store.close()
@@ -246,6 +246,17 @@ class OfflineScriptureStoreInstrumentedTest {
                 statement.bindText(8, "SYNTHETIC_ALPHA_BETA")
                 statement.bindText(9, "synthetic_alpha_beta")
                 statement.step()
+                statement.reset()
+                statement.bindText(1, editionId)
+                statement.bindText(2, "GEN")
+                statement.bindLong(3, 1)
+                statement.bindText(4, "2")
+                statement.bindText(5, "synthetic.usfm")
+                statement.bindText(6, "a".repeat(64))
+                statement.bindText(7, "0.1.0")
+                statement.bindText(8, "SYNTHETIC_GAMMA")
+                statement.bindText(9, "synthetic_gamma")
+                statement.step()
             }
             db.execSQL("INSERT INTO verse_fts(verse_fts) VALUES ('rebuild')")
             db.execSQL("PRAGMA user_version = 1")
@@ -262,8 +273,8 @@ class OfflineScriptureStoreInstrumentedTest {
             parserVersion = "0.1.0",
             bookCount = 66,
             chapterCount = 1,
-            verseCount = 1,
-            ftsCount = 1,
+            verseCount = 2,
+            ftsCount = 2,
             ftsTokenizer = "unicode61 remove_diacritics 0",
             tokenizerQualification = "ENGINEERING_BASELINE_NOT_LINGUISTICALLY_QUALIFIED",
         )
