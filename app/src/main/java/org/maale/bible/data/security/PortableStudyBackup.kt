@@ -75,6 +75,9 @@ object PortableStudyBackup {
         require(salt.size == 16 && wrapNonce.size == 12 && dataNonce.size == 12)
         require(wrappedDek.size == 48 && payload.size >= 16)
 
+        // Check every SQLite artifact before deriving keys or replacing the local DEK wrapper.
+        StudyDataKeyStore.checkRestoreTargetEmpty(context.applicationContext)
+
         val secret = decodeRecoveryKey(recoveryKey)
         val aad = "$FORMAT|$VERSION|$SCHEMA|argon2id|$MEMORY_KIB|$ITERATIONS|$PARALLELISM|${b64(salt)}"
         val kek = derive(secret, salt)

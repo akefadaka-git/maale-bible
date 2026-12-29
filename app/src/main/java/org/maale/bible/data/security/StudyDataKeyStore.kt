@@ -38,9 +38,7 @@ object StudyDataKeyStore {
     @Synchronized fun installRecovered(context: Context, dek: ByteArray) {
         require(dek.size == 32) { "Recovered DEK must be 256 bits" }
         val app = context.applicationContext
-        require(!app.getDatabasePath("maale_bible_study.db").exists()) {
-            "Recovery target must be empty; existing data is never overwritten"
-        }
+        checkRestoreTargetEmpty(app)
         val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         check(prefs.edit().clear().commit()) { "Could not clear previous local key wrapper before recovery" }
         keyStore().let { if (it.containsAlias(ALIAS)) it.deleteEntry(ALIAS) }
@@ -52,6 +50,19 @@ object StudyDataKeyStore {
      * every database file. This prevents the next normal app open from creating an empty
      * database under a key whose restore operation did not complete.
      */
+    /**
+     * A missing main database file is not sufficient evidence of an empty restore target:
+     * SQLite may still have committed or recoverable state in WAL, SHM, or journal files.
+     * Refuse recovery before replacing the device-bound key wrapper if any artifact remains.
+     */
+    @Synchronized fun checkRestoreTargetEmpty(context: Context) {
+        val db = context.applicationContext.getDatabasePath("maale_bible_study.db")
+        val artifacts = listOf(db, File(db.path + "-wal"), File(db.path + "-shm"), File(db.path + "-journal"))
+        check(artifacts.none { it.exists() }) {
+            "Restore target contains database files; existing data and key material were not changed"
+        }
+    }
+
     @Synchronized fun clearRecoveredAfterFailedRestore(context: Context) {
         val app = context.applicationContext
         val db = app.getDatabasePath("maale_bible_study.db")

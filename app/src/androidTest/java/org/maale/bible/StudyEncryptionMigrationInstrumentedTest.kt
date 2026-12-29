@@ -85,6 +85,44 @@ class StudyEncryptionMigrationInstrumentedTest {
         context.deleteDatabase(StudyDatabase.DB_NAME)
     }
 
+    @Test fun sidecarOnlyRestoreTargetIsRejectedWithoutReplacingLocalKey() {
+        context.deleteDatabase(StudyDatabase.DB_NAME)
+        val source = StudyDatabase(context)
+        source.addBookmark(Bookmark("sidecar-source", "GEN", 1, 1, 1, "preserve local key"))
+        val recoveryKey = PortableStudyBackup.generateRecoveryKey()
+        val envelope = PortableStudyBackup.export(context, source, recoveryKey)
+        source.close()
+
+        val existingDek = StudyDataKeyStore.load(context)
+        val dbFile = context.getDatabasePath(StudyDatabase.DB_NAME)
+        context.deleteDatabase(StudyDatabase.DB_NAME)
+        val orphanedWal = File(dbFile.path + "-wal")
+        orphanedWal.writeText("orphaned WAL sentinel")
+        val replacementDek = ByteArray(32).also { java.security.SecureRandom().nextBytes(it) }
+
+        try {
+            val restoreFailure = runCatching {
+                PortableStudyBackup.restore(context, envelope, recoveryKey)
+            }.exceptionOrNull()
+            assertNotNull("Restore must reject a sidecar-only destination", restoreFailure)
+            assertTrue("Existing WAL sidecar must remain untouched", orphanedWal.exists())
+            assertArrayEquals("Existing local DEK wrapper must not be replaced", existingDek,
+                StudyDataKeyStore.load(context))
+
+            val installFailure = runCatching {
+                StudyDataKeyStore.installRecovered(context, replacementDek)
+            }.exceptionOrNull()
+            assertNotNull("Direct recovered-key installation must reject sidecar-only targets", installFailure)
+            assertArrayEquals("Direct installation must preserve the existing local DEK", existingDek,
+                StudyDataKeyStore.load(context))
+        } finally {
+            existingDek.fill(0)
+            replacementDek.fill(0)
+            orphanedWal.delete()
+            context.deleteDatabase(StudyDatabase.DB_NAME)
+        }
+    }
+
     @Test fun wrongRecoveryKeyAndTamperedEnvelopeDoNotCreateDestinationDatabase() {
         context.deleteDatabase(StudyDatabase.DB_NAME)
         val source = StudyDatabase(context)
