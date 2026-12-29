@@ -85,6 +85,25 @@ class StudyEncryptionMigrationInstrumentedTest {
         context.deleteDatabase(StudyDatabase.DB_NAME)
     }
 
+    @Test fun keyCreationRefusesSidecarOnlyDatabaseWhenLocalWrapperIsMissing() {
+        context.deleteDatabase(StudyDatabase.DB_NAME)
+        val originalDek = StudyDataKeyStore.getOrCreate(context)
+        val dbFile = context.getDatabasePath(StudyDatabase.DB_NAME)
+        context.deleteDatabase(StudyDatabase.DB_NAME)
+        StudyDataKeyStore.clearRecoveredAfterFailedRestore(context)
+        val orphanedWal = File(dbFile.path + "-wal")
+        orphanedWal.writeText("orphaned WAL sentinel")
+
+        try {
+            val failure = runCatching { StudyDataKeyStore.getOrCreate(context) }.exceptionOrNull()
+            assertNotNull("A replacement key must not be created beside an orphaned WAL", failure)
+            assertTrue("The orphaned WAL must remain untouched", orphanedWal.exists())
+        } finally {
+            originalDek.fill(0)
+            orphanedWal.delete()
+        }
+    }
+
     @Test fun sidecarOnlyRestoreTargetIsRejectedWithoutReplacingLocalKey() {
         context.deleteDatabase(StudyDatabase.DB_NAME)
         val source = StudyDatabase(context)

@@ -27,6 +27,9 @@ object StudyDataKeyStore {
         val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (prefs.contains(WRAPPED)) return unwrap(app)
         val db = app.getDatabasePath("maale_bible_study.db")
+        if (!db.exists() && listOf("-wal", "-shm", "-journal").any { File(db.path + it).exists() }) {
+            throw IllegalStateException("Database sidecars exist without the main database; refusing to create a replacement key")
+        }
         if (db.exists() && !isLegacySqlite(db)) {
             throw IllegalStateException("Database exists but its encryption key is missing; refusing destructive re-key")
         }
@@ -46,11 +49,6 @@ object StudyDataKeyStore {
     }
 
     /**
-     * Remove a newly installed recovery wrapper only after the failed restore has removed
-     * every database file. This prevents the next normal app open from creating an empty
-     * database under a key whose restore operation did not complete.
-     */
-    /**
      * A missing main database file is not sufficient evidence of an empty restore target:
      * SQLite may still have committed or recoverable state in WAL, SHM, or journal files.
      * Refuse recovery before replacing the device-bound key wrapper if any artifact remains.
@@ -63,6 +61,11 @@ object StudyDataKeyStore {
         }
     }
 
+    /**
+     * Remove a newly installed recovery wrapper only after the failed restore has removed
+     * every database file. This prevents the next normal app open from creating an empty
+     * database under a key whose restore operation did not complete.
+     */
     @Synchronized fun clearRecoveredAfterFailedRestore(context: Context) {
         val app = context.applicationContext
         val db = app.getDatabasePath("maale_bible_study.db")
