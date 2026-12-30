@@ -1,16 +1,8 @@
 name: A3 Android foundation verification
 on:
-  pull_request:
-    paths:
-      - 'app/**'
-      - 'gradle/**'
-      - 'gradlew'
-      - 'gradlew.bat'
-      - 'build.gradle.kts'
-      - 'settings.gradle.kts'
-      - '.github/workflows/a3-android-foundation.yml'
   push:
     branches:
+      - feat/a3-offline-study-foundation-2026-11-12
       - reconcile/a3-android-foundation-on-main
     paths:
       - 'app/**'
